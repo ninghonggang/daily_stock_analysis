@@ -595,11 +595,42 @@ def _handle_sync_analysis(
     直接执行分析，等待完成后返回结果
     """
     import uuid
-    from src.services.analysis_service import AnalysisService
-    
+
     query_id = uuid.uuid4().hex
-    
+
+    # Default analysis route: deterministic a-share-stock-analyst engine.
+    # engine="llm" explicitly opts into the legacy AI pipeline.
+    if getattr(request, "engine", "auto") != "llm":
+        from src.services.ashare_skill_engine import analyze_stock, SkillEngineError
+        try:
+            skill_result = analyze_stock(
+                stock_code,
+                force_refresh=getattr(request, "force_refresh", False),
+                phase=request.analysis_phase if request.analysis_phase != "auto" else None,
+            )
+        except SkillEngineError as exc:
+            raise api_error(502, "skill_engine_error", str(exc))
+        except Exception as exc:
+            logger.error(f"Skill engine failed: {exc}", exc_info=True)
+            raise api_error(500, "skill_engine_error", f"确定性分析引擎失败: {exc}")
+        report = _build_analysis_report(
+            skill_result["report"],
+            query_id,
+            skill_result["stock_code"],
+            skill_result["stock_name"],
+        )
+        return AnalysisResultResponse(
+            query_id=query_id,
+            trace_id=query_id,
+            stock_code=skill_result["stock_code"],
+            stock_name=skill_result["stock_name"],
+            report=report.model_dump() if report else None,
+            diagnostic_summary={"engine": "a-share-stock-analyst", "html_url": skill_result.get("html_url")},
+            created_at=datetime.now().isoformat(),
+        )
+
     try:
+        from src.services.analysis_service import AnalysisService
         service = AnalysisService()
         result = service.analyze_stock(
             stock_code=stock_code,

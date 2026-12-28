@@ -399,6 +399,8 @@ def create_app(static_dir: Optional[Path] = None) -> FastAPI:
     # ============================================================
     
     app.include_router(api_v1_router, prefix="/api/v1")
+    from api.v1.endpoints.skill_report import html_router as _skill_html_router
+    app.include_router(_skill_html_router)
     add_error_handlers(app)
     
     # ============================================================

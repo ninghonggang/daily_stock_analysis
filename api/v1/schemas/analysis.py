@@ -86,6 +86,10 @@ class AnalyzeRequest(BaseModel):
         validation_alias=AliasChoices("report_language", "reportLanguage"),
         description="本次分析报告输出语言；未传时使用全局 REPORT_LANGUAGE",
     )
+    engine: Literal["auto", "skill", "llm"] = Field(
+        "auto",
+        description="分析引擎：auto/skill 使用 a-share-stock-analyst 确定性引擎（默认），llm 使用原 AI 链路",
+    )
     skills: Optional[List[str]] = Field(
         None,
         validation_alias=AliasChoices("skills", "strategies"),

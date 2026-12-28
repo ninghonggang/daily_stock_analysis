@@ -25,6 +25,7 @@ from api.v1.endpoints import (
     history,
     intelligence,
     portfolio,
+    skill_report,
     stocks,
     system_config,
     usage,
@@ -127,4 +128,10 @@ router.include_router(
 router.include_router(
     health.router,
     tags=["Health"]
+)
+
+# Deterministic a-share-stock-analyst engine (paths already include /analysis and /skill-report)
+router.include_router(
+    skill_report.router,
+    tags=["Skill Engine"]
 )
