@@ -13,7 +13,7 @@
 ## 2. 渐进式加载（上下文预算）
 
 1. 常驻：`SKILL.md` frontmatter（name / description / allowed-tools），约 100 tokens。
-2. 触发时：`SKILL.md` 正文（194 行，含 15 条硬规则、场景路由、标准工作流）。
+2. 触发时：`SKILL.md` 正文（含 16 条硬规则、场景路由、标准工作流；结论前置与三态动作概率为强制输出契约）。
 3. 按需：`references/*.md`（单场景取最小充分集合）、`templates/`、`examples/`、`agent/AGENT.md`。
 4. `scripts/*.py` **只执行、不载入上下文**，只有输出进入上下文；报告产物写入文件，对话中只给要点摘要。
 
@@ -27,9 +27,9 @@
 | `TIMEFRAME` | 北京时间确定盘前/盘中/午间/尾盘竞价/盘后/非交易，确定目标日期区间 | `as_of`、`phase` |
 | `MARKET_GATE` | 运行 `market_score.py`；状态分 <35 或基准缺失 → 做多一票否决 | 大盘闸门结论 |
 | `ACQUIRE` | 按 L1 → L2 → L3 逐级取数，每源封成 `ToolResult` 记入 `RunCard.add_evidence` | 来源/时点/期间/单位/执行 ID/错误码齐全 |
-| `COMPUTE` | `pipeline.py`（或 fetch_data + level_calc + fund_flow + screen_score） | 算图分离，数字来自同一份 `report_data.json` |
-| `RENDER` | `render_report.py` 生成 HTML 研报 | 4 张内联 SVG、红涨绿跌、免责声明 |
-| `LINT` | `answer_lint.py` + `agent_runtime.py verify-report` | 0 critical、契约校验通过 |
+| `COMPUTE` | `pipeline.py`（或 fetch_data + level_calc + fund_flow + screen_score）+ `action_prob.py --report report_data.json --write` | 算图分离，数字来自同一份 `report_data.json`；三态动作概率合计 100%，大盘否决时买入=0 |
+| `RENDER` | `render_report.py` 生成 HTML 研报 | 首屏三态概率 + 5 张内联 SVG、红涨绿跌、免责声明 |
+| `LINT` | `answer_lint.py` + `agent_runtime.py verify-report` | 0 critical、首 420 字含三态概率、无防质疑/模糊措辞、契约校验通过 |
 | `RUN_CARD` | `RunCard.save()` 落盘运行卡与证据账本 | 可复盘、可审计 |
 | `DELIVER` | 预览 HTML、给要点摘要；必要时附固定免责声明 | 触发交易/合规动作时必须人工复核 |
 
@@ -58,7 +58,7 @@
 2. 用 `curl` 落盘 L2 原始数据（腾讯日线 `web.ifzq.gtimg.cn`、腾讯快照 `qt.gtimg.cn`、东财 `push2his/fflow/daykline`），GBK 快照需转 UTF-8。
 3. `python3 scripts/pipeline.py tencent --code <6位代码> --day <day.json> --snap <snap.txt> [--fflow <fflow.json> | --ulist <ulist.json>] --out-dir <out>`。
 4. 东财 fflow 被限流时改用 `--ulist`（f62 主力净额 = f66 超大单 + f72 大单，仅当日快照，日期由日线末根补），并在 `data_limits` 中写明"仅当日快照"。
-5. 运行 `verify-report` 与 `answer_lint.py`，保存 RunCard，交付 HTML 研报与要点摘要。
+5. 运行 `action_prob.py --report report_data.json --write`、`render_report.py`、`verify-report` 与 `answer_lint.py`，保存 RunCard，交付 HTML 研报与要点摘要；首句固定为「持有 X%｜买入 Y%｜卖出 Z%」。
 
 ## 6. 评测与持续改进
 

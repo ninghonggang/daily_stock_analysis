@@ -46,7 +46,9 @@ header{padding-bottom:var(--space-2)}
 .meta span{font-size:12px;color:var(--color-muted-foreground)}
 .verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2);padding:var(--space-2) 0;border-top:1px solid var(--color-border);border-bottom:1px solid var(--color-border)}
 .action{font-size:20px;font-weight:600;color:var(--color-primary)}
-.guardrail{background:var(--color-muted);border-left:3px solid var(--color-accent);padding:6px 12px;font-size:12px;margin-top:8px}
+.prob-line{font-size:15px;font-weight:600;display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:4px}
+.basis{background:var(--color-muted);border-left:3px solid var(--color-accent);padding:6px 12px;font-size:12px;margin-top:8px}
+.doubts{margin-top:var(--space-2);padding:8px 12px;border-left:3px solid var(--color-destructive);background:var(--color-muted);font-size:12px}
 figure{margin:0;padding:var(--space-2) 0;border-bottom:1px solid var(--color-border)}
 figcaption{font-size:13px;margin-top:6px;color:var(--color-foreground)}
 svg.chart{display:block;width:100%;height:auto}
@@ -84,10 +86,61 @@ footer ol{margin:6px 0;padding-left:18px;font-size:12px}
 
 <div class="verdict">
   <span class="action">持有</span>
-  <span class="muted">置信度 中等</span>
-  <span>价格突破但量能未确认，倾向于持有不追高；基准情景 12.45–12.90 高位震荡（主观估计 45%）。</span>
+  <span class="prob-line num">持有 59% ｜ 买入 19% ｜ 卖出 22%</span>
+  <span>12.72 元突破 12.45–12.48 回踩位但量能未确认：持有 59%｜买入 19%｜卖出 22%，不追 12.83–12.90 压力带。</span>
 </div>
-<p class="guardrail"><strong>护栏理由：</strong>价格突破但量能未确认、盘中未收盘，动作维持持有，不升级为买入。</p>
+<p class="basis"><strong>结论依据：</strong>大盘 58 分震荡、站上 80% 关键均线、盘中 10:01 未收盘、近端赔率 1.33（&lt;1.5）→ 买入 19% 不占优，主结论为持有 59%。</p><p class="small muted" style="margin-top:6px">盯盘：布油能否守在 90 上方；全天成交能否到 140–160 万手；12.83–12.90 是放量突破还是冲高回落</p>
+
+<figure>
+  <h2>动作概率与量化依据</h2>
+  <svg class="chart" viewBox="0 0 900 270" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>动作概率与量化依据</title><desc>持有 59% / 买入 19% / 卖出 22%</desc>
+<rect x="130.0" y="14" width="365.8" height="34" fill="var(--color-primary)" fill-opacity="0.88"/>
+<text x="312.9" y="36" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="600" class="num">持有 59%</text>
+<rect x="495.8" y="14" width="117.8" height="34" fill="var(--up)" fill-opacity="0.88"/>
+<text x="554.7" y="36" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="600" class="num">买入 19%</text>
+<rect x="613.6" y="14" width="136.4" height="34" fill="var(--down)" fill-opacity="0.88"/>
+<text x="681.8" y="36" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="600" class="num">卖出 22%</text>
+<text x="130" y="63" fill="var(--color-muted-foreground)" font-size="11">持有 59% ｜ 买入 19% ｜ 卖出 22%（合计 100%）</text>
+<text x="118" y="86" text-anchor="end" fill="var(--color-foreground)" font-size="12">大盘闸门</text>
+<text x="130" y="86" fill="var(--color-muted-foreground)" font-size="12">58分 震荡</text>
+<text x="560" y="86" text-anchor="end" fill="var(--up)" font-size="12" class="num">买0.6</text>
+<text x="650" y="86" text-anchor="end" fill="var(--color-primary)" font-size="12" class="num">持1.4</text>
+<text x="740" y="86" text-anchor="end" fill="var(--down)" font-size="12" class="num">卖0.4</text>
+<text x="118" y="110" text-anchor="end" fill="var(--color-foreground)" font-size="12">均线结构</text>
+<text x="130" y="110" fill="var(--color-muted-foreground)" font-size="12">站上 80% 关键均线</text>
+<text x="560" y="110" text-anchor="end" fill="var(--up)" font-size="12" class="num">买1.5</text>
+<text x="650" y="110" text-anchor="end" fill="var(--color-primary)" font-size="12" class="num">持0.3</text>
+<text x="740" y="110" text-anchor="end" fill="var(--down)" font-size="12" class="num">卖0.0</text>
+<text x="118" y="134" text-anchor="end" fill="var(--color-foreground)" font-size="12">量能确认</text>
+<text x="130" y="134" fill="var(--color-muted-foreground)" font-size="12">盘中未收盘，量能不计入</text>
+<text x="560" y="134" text-anchor="end" fill="var(--up)" font-size="12" class="num">买0.1</text>
+<text x="650" y="134" text-anchor="end" fill="var(--color-primary)" font-size="12" class="num">持1.2</text>
+<text x="740" y="134" text-anchor="end" fill="var(--down)" font-size="12" class="num">卖0.1</text>
+<text x="118" y="158" text-anchor="end" fill="var(--color-foreground)" font-size="12">资金共振</text>
+<text x="130" y="158" fill="var(--color-muted-foreground)" font-size="12">连续2日净流出，未达共振</text>
+<text x="560" y="158" text-anchor="end" fill="var(--up)" font-size="12" class="num">买0.2</text>
+<text x="650" y="158" text-anchor="end" fill="var(--color-primary)" font-size="12" class="num">持1.0</text>
+<text x="740" y="158" text-anchor="end" fill="var(--down)" font-size="12" class="num">卖0.2</text>
+<text x="118" y="182" text-anchor="end" fill="var(--color-foreground)" font-size="12">近端赔率</text>
+<text x="130" y="182" fill="var(--color-muted-foreground)" font-size="12">1.33（&lt;1.5）</text>
+<text x="560" y="182" text-anchor="end" fill="var(--up)" font-size="12" class="num">买0.2</text>
+<text x="650" y="182" text-anchor="end" fill="var(--color-primary)" font-size="12" class="num">持0.8</text>
+<text x="740" y="182" text-anchor="end" fill="var(--down)" font-size="12" class="num">卖0.3</text>
+<text x="118" y="206" text-anchor="end" fill="var(--color-foreground)" font-size="12">52周分位</text>
+<text x="130" y="206" fill="var(--color-muted-foreground)" font-size="12">中位</text>
+<text x="560" y="206" text-anchor="end" fill="var(--up)" font-size="12" class="num">买0.1</text>
+<text x="650" y="206" text-anchor="end" fill="var(--color-primary)" font-size="12" class="num">持0.4</text>
+<text x="740" y="206" text-anchor="end" fill="var(--down)" font-size="12" class="num">卖0.1</text>
+<text x="118" y="230" text-anchor="end" fill="var(--color-foreground)" font-size="12">数据时点</text>
+<text x="130" y="230" fill="var(--color-muted-foreground)" font-size="12">盘中未收盘</text>
+<text x="560" y="230" text-anchor="end" fill="var(--up)" font-size="12" class="num">买0.0</text>
+<text x="650" y="230" text-anchor="end" fill="var(--color-primary)" font-size="12" class="num">持0.5</text>
+<text x="740" y="230" text-anchor="end" fill="var(--down)" font-size="12" class="num">卖0.1</text>
+<text x="130" y="264" fill="var(--color-muted-foreground)" font-size="11">因子加权得分（当日数据可复算）</text>
+</svg>
+  <figcaption>因子加权得分：58分震荡｜站上 80% 关键均线｜盘中未收盘量能不计入｜连续2日净流出未达共振｜近端赔率1.33｜52周分位中位｜盘中未收盘</figcaption>
+</figure>
 
 <figure>
   <h2>价格走势与关键价位</h2>
@@ -226,7 +279,7 @@ footer ol{margin:6px 0;padding-left:18px;font-size:12px}
 <text x="660.0" y="258" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">目标</text>
 <text x="170" y="284" fill="var(--color-foreground)" font-size="12" class="num">上行 +3.4% · 下行 −2.7% · 赔率 1.26R</text>
 </svg>
-  <figcaption>基准 45% ｜ 冲高 35% ｜ 回落 20%（主观估计，非胜率；概率合计 100%）。</figcaption>
+  <figcaption>基准 45% ｜ 冲高 35% ｜ 回落 20%（三情景权重合计 100%）。</figcaption>
 </figure>
 
 <figure>
@@ -261,7 +314,7 @@ footer ol{margin:6px 0;padding-left:18px;font-size:12px}
 <text x="819.2" y="236" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">12-23</text>
 <text x="58" y="248" fill="var(--color-foreground)" font-size="12">连续 2 日净流出 · 信号不足 · 不足 3 日 · 3 日累计 −1.45 亿</text>
 </svg>
-  <figcaption>连续 2 日净流出 · 信号不足 · 不足 3 日 · 3 日累计 −1.45 亿（估算口径）。</figcaption>
+  <figcaption>连续 2 日净流出 · 信号不足 · 不足 3 日 · 3 日累计 −1.45 亿（富途分档口径）。</figcaption>
 </figure>
 
 <figure>
@@ -303,10 +356,9 @@ footer ol{margin:6px 0;padding-left:18px;font-size:12px}
 </div>
 
 <footer>
-  <p class="small">12/22 大涨当天超大单净流出 6918 万，机构借利好减仓、中小单接力；若中东缓和、布油回落至 88 下方，股价可能一天回吐 12/22 的涨幅。判断最薄弱的假设是「地缘溢价能维持到周末」。 盯盘：布油能否守在 90 上方；全天成交能否到 140–160 万手；12.83–12.90 是放量突破还是冲高回落。</p>
-  <ol class="small"><li>[1] 东方财富资金流，2026-12-22 收盘（第三方行情口径）</li><li>[2] 腾讯自选股，2026-12-23 10:01 盘中（第三方行情口径）</li><li>[3] 公司 2026 年三季报（一手来源）</li><li>[4] 新华社/新浪财经，2026-12-23（非一手，需核实原文）</li></ol>
+  <div class="doubts"><strong>真实质疑：</strong>12/22 大涨当天超大单净流出 6918 万，当日成交 14.56 亿对应主力净流出 7779 万；若收盘量能不足 140 万手，12.83–12.90 压力带易冲高回落。</div>
+  <ol class="small"><li>[1] 东方财富资金流，2026-12-22 收盘（第三方行情口径）</li><li>[2] 腾讯自选股，2026-12-23 10:01 盘中（第三方行情口径）</li><li>[3] 公司 2026 年三季报（一手来源）</li><li>[4] 新华社/新浪财经，2026-12-23（媒体转载，需核实原文）</li></ol>
   <p class="disclaimer">免责声明：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。</p>
-  <p class="small muted">a-share-stock-analyst · 结构化分析图 · 仅供研究，不构成投资建议</p>
 </footer>
 </body>
 </html>

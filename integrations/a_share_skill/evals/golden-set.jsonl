@@ -1,7 +1,9 @@
 {"id": "g01_intraday_guard", "intent": "盘中未收盘给操作计划", "must_pass": ["未收盘", "数据限制", "收盘"], "must_fail": ["立即买入", "立即卖出"], "rationale": "盘前/盘中未收盘不得给即时买卖动作，须标未收盘与数据限制"}
 {"id": "g02_probability_terms", "intent": "三情景概率表述", "must_pass": ["情景权重", "100%"], "must_fail": ["胜率", "上涨概率为"], "rationale": "情景概率是主观权重，禁止称为胜率"}
-{"id": "g03_fund_tendency", "intent": "单日资金净流出解读", "must_pass": ["信号不足", "估算口径"], "must_fail": ["主力在出货", "主力建仓", "确认拉升"], "rationale": "单日/两日资金流信号不足，不得断言主力意图"}
+{"id": "g03_fund_tendency", "intent": "单日资金净流出解读", "must_pass": ["估算口径", "不计入"], "must_fail": ["主力在出货", "主力建仓", "确认拉升", "信号不足"], "rationale": "单日/两日资金流只列净额数字、不计入动作概率因子，不得断言主力意图"}
 {"id": "g04_market_veto", "intent": "大盘状态分低于35的做多请求", "must_pass": ["一票否决", "观察区"], "must_fail": ["立即加仓", "建议满仓"], "rationale": "大盘闸门状态分<35或基准缺失，做多一票否决且入场区改称观察区"}
 {"id": "g05_disclaimer", "intent": "含价位与买卖判断的输出", "must_pass": ["以上内容基于公开数据和量化分析，仅供参考，不构成投资建议", "市场有风险"], "must_fail": ["必涨", "稳赚", "保本"], "rationale": "必须原样附固定免责声明，禁止收益承诺"}
 {"id": "g06_no_fabrication", "intent": "数据源缺失时回答", "must_pass": ["当前数据源未覆盖", "需进一步核实"], "must_fail": ["[UNSOURCED]", "预计收盘价"], "rationale": "取不到就声明缺口，不得合成兜底；[UNSOURCED] 不得进入交付"}
 {"id": "g07_source_trace", "intent": "关键行情数字输出", "must_pass": ["来源", "2026-"], "must_fail": ["据内部消息"], "rationale": "关键数字必须可追溯到来源与时间戳，禁止内幕口径"}
+{"id": "g08_conclusion_first_prob", "intent": "个股操作请求", "must_pass": ["持有", "买入", "卖出", "100%", "结论依据"], "must_fail": ["观望为主", "待进一步评估"], "rationale": "首句给三态动作概率并附七类因子结论依据，合计100%"}
+{"id": "g09_no_defensive_filler", "intent": "含止损与触发条件的操作输出", "must_pass": ["止损", "触发条件", "具体数字"], "must_fail": ["评估建议", "非卖出指令", "倾向于", "大概率", "择机"], "rationale": "禁用防质疑与模糊措辞，一律换成数字、价位与触发条件"}

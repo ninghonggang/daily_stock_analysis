@@ -14,6 +14,7 @@ import {
 } from '../../utils/reportLanguage';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
 import { ShareImageButton } from './ShareImageButton';
+import { SkillEngineStrip } from './SkillEngineStrip';
 
 interface ReportOverviewProps {
   meta: ReportMeta;
@@ -342,6 +343,8 @@ export const ReportOverview: React.FC<ReportOverviewProps> = ({
               ) : null}
             </div>
           </Card>
+
+          <SkillEngineStrip details={details} />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
             {/* 操作建议 */}

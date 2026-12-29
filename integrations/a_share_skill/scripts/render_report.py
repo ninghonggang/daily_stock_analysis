@@ -33,7 +33,7 @@ DISCLAIMER_CN = (
 REQUIRED = [
     "stock_name", "stock_code", "price", "change_pct", "as_of",
     "phase_label", "market_score", "market_verdict", "headline", "action",
-    "confidence", "scenarios", "branches", "reverse_voice", "sources",
+    "action_probs", "scenarios", "branches", "sources",
 ]
 ESCAPE = lambda v: html.escape(str(v if v is not None else ""), quote=True)
 
@@ -68,6 +68,21 @@ def validate(data):
         errs.append("intraday as_of must mark '未收盘'")
     if not data.get("sources"):
         errs.append("sources list is empty")
+    ap = data.get("action_probs") or {}
+    if not isinstance(ap, dict):
+        errs.append("action_probs must be an object")
+    else:
+        vals = []
+        for k in ("buy", "hold", "sell"):
+            v = ap.get(k)
+            if not isinstance(v, (int, float)):
+                errs.append("action_probs.%s must be numeric" % k)
+            else:
+                vals.append(float(v))
+        if len(vals) == 3 and abs(sum(vals) - 100.0) > 0.01:
+            errs.append("action_probs sum to %g, expected 100" % sum(vals))
+        if ap.get("veto") and float(ap.get("buy", 0) or 0) > 0:
+            errs.append("market veto requires action_probs.buy = 0")
     return errs
 
 
@@ -107,16 +122,16 @@ def _auto_captions(data):
         c_scen = caps["scenarios"]
     else:
         parts = ["%s %.0f%%" % (s.get("name", ""), float(s.get("prob", 0) or 0)) for s in data.get("scenarios", [])]
-        c_scen = " ｜ ".join(parts) + "（主观估计，非胜率；概率合计 100%）。"
+        c_scen = " ｜ ".join(parts) + "（三情景权重合计 100%）。"
     # fund flow
     if caps.get("fund"):
         c_fund = caps["fund"]
     else:
         fs = data.get("fund_summary") or {}
         if fs:
-            c_fund = " · ".join(str(fs[k]) for k in ("streak", "tendency", "evidence", "cumulative") if fs.get(k)) + "（估算口径）。"
+            c_fund = " · ".join(str(fs[k]) for k in ("streak", "tendency", "evidence", "cumulative") if fs.get(k)) + "（富途分档口径）。"
         else:
-            c_fund = "主力净额按单笔金额分档估算，红进绿出；连续 ≥3 日且价格共振才赋权。"
+            c_fund = "红进绿出，按单笔金额分档统计。"
     # scores
     if caps.get("scores"):
         c_scores = caps["scores"]
@@ -139,16 +154,20 @@ def build_context(data):
     pd = data.get("phase_decision") or {}
     branches = data.get("branches") or {}
     caps = _auto_captions(data)
-    guardrail = data.get("guardrail_reason")
-    guardrail_block = ('<p class="guardrail"><strong>护栏理由：</strong>%s</p>' % ESCAPE(guardrail)) if guardrail else ""
+    ap_data = data.get("action_probs") or {}
+    probs_text = "持有 %s%% ｜ 买入 %s%% ｜ 卖出 %s%%" % (
+        ap_data.get("hold", "-"), ap_data.get("buy", "-"), ap_data.get("sell", "-"))
+    basis_text = data.get("conclusion_basis") or data.get("guardrail_reason") or ap_data.get("basis", "")
+    basis_block = ('<p class="basis"><strong>结论依据：</strong>%s</p>' % ESCAPE(basis_text)) if basis_text else ""
+    doubts = data.get("real_doubts") or data.get("reverse_voice") or ""
+    doubts_html = ('<div class="doubts"><strong>真实质疑：</strong>%s</div>' % ESCAPE(doubts)) if str(doubts).strip() else ""
     sources = []
     for s in data.get("sources", []):
         sources.append("<li>%s</li>" % ESCAPE(s if isinstance(s, str) else
                                               "%s %s" % (s.get("ref", ""), s.get("detail", ""))))
     watch = data.get("watchlist") or []
-    rev = str(data.get("reverse_voice", ""))
     if watch:
-        rev += " 盯盘：" + "；".join(str(x) for x in watch) + "。"
+        basis_block += '<p class="small muted" style="margin-top:6px">盯盘：%s</p>' % ESCAPE("；".join(str(x) for x in watch))
     return {
         "STOCK_NAME": ESCAPE(data["stock_name"]),
         "STOCK_CODE": ESCAPE(data["stock_code"]),
@@ -160,9 +179,11 @@ def build_context(data):
         "MARKET_SCORE": ESCAPE(data["market_score"]),
         "MARKET_VERDICT": ESCAPE(data["market_verdict"]),
         "ACTION": ESCAPE(data["action"]),
-        "CONFIDENCE": ESCAPE(data["confidence"]),
+        "ACTION_PROBS": ESCAPE(probs_text),
+        "CAP_ACTION": ESCAPE("因子加权得分：" + str(ap_data.get("basis", ""))),
         "HEADLINE": ESCAPE(data["headline"]),
-        "GUARDRAIL_BLOCK": guardrail_block,
+        "CONCLUSION_BASIS": basis_block,
+        "CHART_ACTION": charts.chart_action_probs(ap_data),
         "CHART_CANDLE": charts.chart_candlestick(data.get("bars") or [], data.get("levels") or [], data.get("price")),
         "CHART_SCENARIOS": charts.chart_scenarios(data.get("scenarios") or [], data.get("price"), data.get("trade") or {}),
         "CHART_FUND": charts.chart_fund_flow(data.get("fund_flow") or [], data.get("fund_summary") or {}),
@@ -173,7 +194,7 @@ def build_context(data):
         "CAP_SCORES": ESCAPE(caps["scores"]),
         "BRANCH_HOLDING": _branch_html(branches.get("holding")),
         "BRANCH_FLAT": _branch_html(branches.get("flat")),
-        "REVERSE_VOICE": ESCAPE(rev),
+        "REAL_DOUBTS": doubts_html,
         "SOURCE_ITEMS": "".join(sources),
         "DISCLAIMER": ESCAPE(DISCLAIMER_CN),
     }
@@ -217,7 +238,8 @@ def main():
         f.write(out)
     summary = {"pass": True, "out": os.path.abspath(args.out),
                "bytes": len(out.encode("utf-8")), "charts": out.count('<svg class="chart"'),
-               "scenarios": len(data["scenarios"]), "sources": len(data["sources"])}
+               "scenarios": len(data["scenarios"]), "sources": len(data["sources"]),
+               "action_probs": {k: (data.get("action_probs") or {}).get(k) for k in ("buy", "hold", "sell")}}
     if args.json:
         json.dump(summary, sys.stdout, ensure_ascii=False, indent=2)
         print()

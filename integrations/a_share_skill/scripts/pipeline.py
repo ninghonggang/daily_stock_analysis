@@ -21,6 +21,10 @@ import argparse
 import csv
 import json
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import action_prob  # noqa: E402
 import subprocess
 import sys
 from datetime import datetime
@@ -203,10 +207,14 @@ def build_report_data(raw_dir, code, market_score, market_verdict, phase_label, 
         "fund_summary": fund_summary,
         "scores": scores,
         "branches": {
-            "holding": {"action": "持有/观望", "stop": "支撑位下方", "invalidation": "跌破支撑且放量"},
-            "flat": {"action": "观望", "stop": "支撑位下方", "trigger": "放量企稳再考虑"},
+            "holding": {"action": "持有，止损 %s（收盘有效跌破执行）" % (levels_sup[0]["price"] if levels_sup else round(price * 0.95, 2)),
+                        "stop": str(levels_sup[0]["price"] if levels_sup else round(price * 0.95, 2)),
+                        "invalidation": "收盘跌破 %s 且成交量放大" % (levels_sup[0]["price"] if levels_sup else round(price * 0.95, 2))},
+            "flat": {"action": "不设买入区",
+                     "stop": "不适用（无仓位）",
+                     "trigger": "收盘后大盘状态分 ≥35 且放量站稳 %s" % (levels_res[0]["price"] if levels_res else round(price * 1.05, 2))},
         },
-        "reverse_voice": "需警惕大盘环境变化与外部商品/政策催化。",
+        "real_doubts": "",
         "watchlist": ["大盘成交额变化", "板块轮动", "关键价位突破/跌破"],
         "sources": [
             {"ref": "[1]", "detail": "富途牛牛行情与资金流（商业数据口径，L1）" if snap.get("source") == "futu" else "腾讯自选股行情（第三方行情口径，L2）"},
@@ -216,6 +224,11 @@ def build_report_data(raw_dir, code, market_score, market_verdict, phase_label, 
             {"ref": "[5]", "detail": "公开市场新闻与公告（非一手，需核实原文）"},
         ],
     }
+    ap_res = action_prob.compute(action_prob.from_report(report))
+    report["action_probs"] = ap_res
+    report["conclusion_basis"] = "｜".join(f["reading"] for f in ap_res["factors"])
+    report["headline"] = "%s；持有 %d%%｜买入 %d%%｜卖出 %d%%" % (
+        headline, ap_res["hold"], ap_res["buy"], ap_res["sell"])
     return report
 
 

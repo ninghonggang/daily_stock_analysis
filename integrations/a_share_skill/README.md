@@ -1,11 +1,12 @@
 # a-share-stock-analyst
 
-A 股个股分析与选股技能（Agent Skill / 独立研究智能体，v2.7.0）。把"结论先行、数据可追溯、条件化操作"的投研方法固化为一个可被任意 AI 代理加载的文件夹：Markdown 方法论 + 纯标准库 Python 脚本 + HTML 可视化研报模板 + 可回归的示例。
+A 股个股分析与选股技能（Agent Skill / 独立研究智能体，v2.8.0）。把"结论前置、动作量化、数据可追溯、条件化操作"的投研方法固化为一个可被任意 AI 代理加载的文件夹：Markdown 方法论 + 纯标准库 Python 脚本 + HTML 可视化研报模板 + 可回归的示例。
 
 - **宿主无关**：不依赖任何特定平台的插件、组件或联网能力；只要宿主能读文件、能跑 `python3`（≥3.8，仅标准库）即可工作。
 - **零第三方依赖**：离线也能跑脚本（输入 CSV/JSON 齐备即可）；HTML 模板用内联 SVG，不依赖 CDN。
 - **模板优先展示**：分析完成后默认生成 `report.html` 可视化研报并预览，对话正文只给要点摘要，不再以纯文字长报告为主（设计规范融合三套 Google AI Studio / Gemini 设计 skill，原文见 `design-refs/`）。
-- **可验证**：`python3 scripts/selftest.py` 一键回归 58 项；`answer_lint.py` 在交付前对回答做 18 项机械守门（支持中英文回答）。
+- **结论前置与动作量化**：首句固定给「持有 X%｜买入 Y%｜卖出 Z%」（合计 100%，由 `scripts/action_prob.py` 按七类因子确定性加权，大盘否决时买入=0），紧跟价位、止损与触发条件；删掉防质疑与模糊措辞，只列有数字支撑的真实质疑。
+- **可验证**：`python3 scripts/selftest.py` 一键回归 64 项；`answer_lint.py` 在交付前对回答做 20 项机械守门（支持中英文回答）。
 - **三级取数**：L1 富途牛牛 MCP → L2 东财/腾讯 → L3 Tushare，逐级降级不跳级（详见 `references/data-sourcing.md` §1）。
 - **不构成投资建议**：仅供研究与学习，详见文末。
 
@@ -20,7 +21,7 @@ A 股个股分析与选股技能（Agent Skill / 独立研究智能体，v2.7.0�
 | 持仓怎么操作？要不要卖？ | 条件化操作分支（已持有/空仓两套），含止损、+1R 保本移动、失效条件 |
 | 支撑压力在哪？形态健康吗？ | `level_calc.py` 算均线/斐波那契/摆动高低/密集区/ATR/52 周分位，输出可追溯的价位依据 |
 | 资金动向？大资金进出、主力怎么操作？ | `fund_flow.py` 按金额分档算主力/中小单净额、3/5/10/20 日累计、连续同向天数与价格共振，输出"倾向 + 证据等级"；明确不断言主力操作 |
-| 分析完怎么展示？ | `render_report.py` 把结构化结论填入 `templates/stock-report.html`，生成**图主导、文字极简**的单页 HTML 研报：四类内联 SVG 分析图（① K 线+价位带+成交量、② 三情景概率+赔率尺、③ 主力资金净额柱、④ 六维强弱评分条）+ 操作分支与来源免责，A 股红涨绿跌，桌面与 390px 移动端自适应 |
+| 分析完怎么展示？ | `render_report.py` 把结构化结论填入 `templates/stock-report.html`，生成**结论前置、图主导、文字极简**的单页 HTML 研报：首屏三态动作概率与结论依据 + 五类内联 SVG 分析图（① 动作概率与量化依据、② K 线+价位带+成交量、③ 三情景概率+赔率尺、④ 主力资金净额柱、⑤ 六维强弱评分条）+ 操作分支、真实质疑与来源免责，A 股红涨绿跌，桌面与 390px 移动端自适应 |
 
 适用：沪深主板、创业板、科创板、北交所；港股通标的可复用同一框架。
 不适用：停牌、ST/*ST、重组不确定、退市风险、上市不足 60 日的次新股；实盘下单、期权期货定价、策略回测。
@@ -43,7 +44,7 @@ A 股个股分析与选股技能（Agent Skill / 独立研究智能体，v2.7.0�
 
 ```
 a-share-stock-analyst/
-├── SKILL.md                        主入口：定位、边界、15 条硬规则、场景路由、三档深度、五步工作流、宿主适配、质量自检
+├── SKILL.md                        主入口：定位、边界、16 条硬规则、场景路由、三档深度、五步工作流、宿主适配、质量自检
 ├── README.md                       本文件
 ├── references/                     按需加载的方法论（代理只在需要时读对应文件）
 │   ├── single-stock.md             六维框架、多空对辩、健康度评分、证据等级 A/B/C
@@ -57,7 +58,7 @@ a-share-stock-analyst/
 │   ├── report-design.md            三套设计 skill 融合的 HTML 研报规范（16 语义色 token、排版/禁用模式、A 股本地化）
 │   └── benchmark-review.md         开源项目对照、源码深读发现、设计取舍、何时建议换用其他工具
 ├── templates/                      HTML 可视化研报模板
-│   └── stock-report.html           单页研报骨架（浅底深字、深浅主题、四类内联 SVG 分析图、响应式）
+│   └── stock-report.html           单页研报骨架（浅底深字、结论前置三态概率、五类内联 SVG 分析图、响应式）
 ├── design-refs/                    三套设计 skill 原文副本与来源归功（MIT / Apache-2.0）
 │   ├── SOURCES.md                  来源、许可、复制内容与融合说明
 │   ├── ui-ux-pro-max/              中文版设计智能（含 README.zh.md、数据、检索脚本）
@@ -69,11 +70,12 @@ a-share-stock-analyst/
 │   ├── screen_score.py             硬过滤 + 分位打分 + 过热惩罚 + 排名
 │   ├── fund_flow.py                资金分档、累计、连续同向、价格共振、倾向与证据等级
 │   ├── fetch_data.py               多源适配器：富途/腾讯/东财/Tushare 原始 JSON → 标准 bars/flow/snapshot/valuation/finance
-│   ├── pipeline.py                 一键流水线：fetch → level_calc → fund_flow → report_data → render_report
-│   ├── answer_lint.py              回复守门 18 项（中英文），critical 退出码 1
+│   ├── pipeline.py                 一键流水线：fetch → level_calc → fund_flow → action_prob → report_data → render_report
+│   ├── action_prob.py              三态动作概率确定性计算器（七类因子加权，合计 100%）
+│   ├── answer_lint.py              回复守门 20 项（中英文），含结论前置与防质疑措辞禁用，critical 退出码 1
 │   ├── render_report.py            HTML 研报渲染器（JSON → HTML，内置纪律校验）
-│   ├── charts.py                   四类内联 SVG 分析图生成器（K 线/情景赔率/资金流/六维评分）
-│   └── selftest.py                 回归自测（38 项）
+│   ├── charts.py                   五类内联 SVG 分析图生成器（动作概率/K 线/情景赔率/资金流/六维评分）
+│   └── selftest.py                 回归自测（64 项）
 ├── examples/                       示例与测试夹具（合成数据，仅演示格式）
 │   ├── standard-answer.md          合规标准档范例
 │   ├── bad-answer.md               反例（触发多项 critical）
@@ -90,7 +92,7 @@ a-share-stock-analyst/
 ```bash
 cd a-share-stock-analyst
 python3 scripts/selftest.py
-# 预期输出：selftest: 38/38 passed
+# 预期输出：selftest: 64/64 passed
 ```
 
 ### 4.2 让 AI 使用
@@ -128,6 +130,9 @@ python3 scripts/fund_flow.py --json-file fflow_day.json --intraday
 python3 scripts/answer_lint.py --file examples/standard-answer.md
 python3 scripts/answer_lint.py --file examples/bad-answer.md      # 预期 critical，退出码 1
 
+# 三态动作概率量化（写入 report_data.json 的 action_probs 字段）
+python3 scripts/action_prob.py --report report_data.json --write
+
 # HTML 可视化研报（默认输出形态）
 python3 scripts/render_report.py --data examples/sample_report_data.json --out report.html
 ```
@@ -138,7 +143,7 @@ python3 scripts/render_report.py --data examples/sample_report_data.json --out r
 
 | 宿主能力 | 降级方式 |
 |---|---|
-| 不能执行脚本 | 按 `references/technical-levels.md` 公式手算，回答中标注"手算/估算"；资金按 `references/fund-flow.md` 手工汇总分档净额与连续天数；lint 改为人工核对 18 项 |
+| 不能执行脚本 | 按 `references/technical-levels.md` 公式手算，回答中标注"手算/估算"；资金按 `references/fund-flow.md` 手工汇总分档净额与连续天数；lint 改为人工核对 20 项 |
 | 不能渲染 SVG/HTML 或无法落地预览文件 | 用 `references/output-templates.md` 的 Markdown 九段式与价位表 |
 | 不能并行检索 | 顺序按 2–4 个方向取数（行情资金、板块题材、催化公告、宏观商品） |
 | 没有联网工具 | 请用户粘贴行情/财务数据或上传 CSV；或标注"数据缺失"并缩小结论范围 |
@@ -159,7 +164,7 @@ zip -r a-share-stock-analyst.zip a-share-stock-analyst -x "*.pyc" -x "*__pycache
 
 1. 解压得到 `a-share-stock-analyst/`，放到宿主的技能目录（见 §2 表）或任意目录；
 2. 让它读 `SKILL.md`（主入口，含完整工作流）；需要细节再按 `SKILL.md` 开头的路由表读 `references/*.md`；
-3. 验证环境：`python3 a-share-stock-analyst/scripts/selftest.py` → 应输出 `selftest: 58/58 passed`；独立智能体模式再跑 `python3 a-share-stock-analyst/scripts/agent_runtime.py preflight` 与 `check-manifest`。
+3. 验证环境：`python3 a-share-stock-analyst/scripts/selftest.py` → 应输出 `selftest: 64/64 passed`；独立智能体模式再跑 `python3 a-share-stock-analyst/scripts/agent_runtime.py preflight` 与 `check-manifest`。
 
 **换宿主的差异**：
 
@@ -172,7 +177,7 @@ zip -r a-share-stock-analyst.zip a-share-stock-analyst -x "*.pyc" -x "*__pycache
 
 **不建议放进包里的东西**：`__pycache__/`、`*.pyc`、`trial-*/`、`dist/`、任何带 `/Users/...` 绝对路径的配置。打包后可用 `unzip -l` 扫一遍确认只剩 SKILL.md / README.md / STRUCTURE.md / agent / evals / references / scripts / templates / examples / design-refs。
 
-### 5.2 独立智能体模式（v2.7.0）
+### 5.2 独立智能体模式（v2.8.0）
 
 把本目录交给任意 AI 代理时，让它先读 `agent/AGENT.md`（宿主无关的运行契约）与 `agent/agent-manifest.json`（能力、权限、错误码、边界），即可按完整状态机独立运行，无需宿主预设流程：
 
@@ -206,7 +211,8 @@ python3 evals/score.py --answer <answer.md>          # 对回答按 golden-set �
 12. 资金倾向非事实：连续 ≥3 日且价格共振才赋权，只写"倾向 + 证据等级"，不得断言"某主力在出货/建仓"。
 13. 阶段动作护栏：盘前/盘中/午间/尾盘竞价/盘后/非交易六阶段给对应动作窗口；盘前和非交易禁"立即买入/卖出"，核心块降级时置信度不得为"高"并列出 `数据限制`。
 14. 动作与依据一致：六态动作须可追溯到大盘闸门、健康度、证据等级与赔率；读数与动作不一致或缺少可执行条件时，必须写一行 `护栏理由`。
-15. 模板优先展示（图主导、文字极简）：分析完成后默认用 `render_report.py` 生成 `templates/stock-report.html` 可视化研报并预览，以四类内联 SVG 分析图（K 线+价位带、三情景概率+赔率尺、主力资金净额、六维评分条）为主、每图仅一句极简读数，对话正文只给要点摘要；仅当用户明确要文字或宿主不能落地 HTML 时退回 Markdown 九段式。
+15. 模板优先展示（结论前置、图主导）：分析完成后默认用 `render_report.py` 生成 `templates/stock-report.html` 可视化研报并预览，首屏给三态动作概率与结论依据，再以五类内联 SVG 分析图（动作概率与量化依据、K 线+价位带、三情景概率+赔率尺、主力资金净额、六维评分条）为主、每图仅一句极简读数，对话正文只给要点摘要；仅当用户明确要文字或宿主不能落地 HTML 时退回 Markdown 九段式。
+16. 结论前置、动作量化、只回应真实质疑：首段第一句必须是「持有 X%｜买入 Y%｜卖出 Z%」（合计 100%，由 `action_prob.py` 按大盘分、均线、量能、资金、赔率、位置、数据时点七类因子加权算出，大盘否决时买入=0），紧跟价位、止损与触发条件；禁用「评估建议，非卖出指令」「倾向于/大概率/不排除」「信号不足」「择机/视情况」等防质疑与模糊措辞；`反向声音` 改为 `真实质疑`，只列有具体数字支撑的反证，无数据则省略。
 
 ## 7. 能力边界与已知局限
 
@@ -218,6 +224,7 @@ python3 evals/score.py --answer <answer.md>          # 对回答按 golden-set �
 
 ## 8. 版本记录
 
+- **v2.8.0**（2026-12-29 输出风格与动作量化升级）：按用户反馈删除防质疑与模糊措辞，要求结论前置、只回应真实质疑、建议按数据量化给出持有/买入/卖出概率。新增 `scripts/action_prob.py`（七类因子确定性加权，最大余数法保证三态合计 100%，大盘否决时强制买入=0 且持有≥45%）；`charts.py` 增 `chart_action_probs()` 第 5 类图；`templates/stock-report.html` 首屏展示三态概率与结论依据、图序改为五类、`REAL_DOUBTS` 取代 `REVERSE_VOICE`；`render_report.py` 把 `action_probs` 列为必填并校验合计 100% 与否决时买入=0；`pipeline.py` 自动计算并写入动作概率；`answer_lint.py` 新增 `conclusion_first`、`action_prob_sum`、`defensive_phrase`、`defensive_phrase(反向声音)` 规则并将 lint 扩至 20 项；`SKILL.md` 增第 16 条硬规则并统一第 9/12 条措辞；同步更新 `references/`、`examples/`、`agent/`、`evals/`（golden-set 扩至 9 条、rubric 增「结论前置与动作量化」一票否决维度）；`selftest.py` 扩至 64/64 passed。
 - **v2.7.0**（2026-12-25 产品级设计升级）：验证整体架构合理性并对照 GitHub 同类项目（TradingAgents-astock、market-research-claude、claude-for-financial-services-cn、Hunter、TradingWorkbench、QVeris/TickDB、Anthropic Agent Skills 规范）补齐独立智能体能力。新增 `agent/AGENT.md`（宿主无关状态机与运行契约）、`agent/agent-manifest.json`（能力/权限/错误码/只读边界/拒绝清单）、`agent/config.example.json`、`scripts/agent_runtime.py`（ToolResult 契约、9 态错误码、RateLimiter 串行节流+抖动、preflight、check-manifest、RunCard 证据账本与运行卡、verify-report）、`evals/`（7 条 golden-set + rubric + 确定性评分器）、`references/agent-governance.md`、`STRUCTURE.md`；`SKILL.md` frontmatter 增 `allowed-tools`；README §5.1 修正回归项数并新增 §5.2 独立智能体模式；回归扩至 58 项。
 - **v2.6.2**（2026-12-25 二次复核）：实测东财 `push2his/fflow/daykline` 的间歇 empty reply 是**速率限制**而非代理断线——直连与走 Clash 代理结果一致（TLS 握手成功、证书校验通过后服务器空回复）、同域其他端点（`push2his/kline/get`、`push2/stock/get`）立即 200、冷却约 45s 可恢复一次成功而 60–90s 后仍空；文档补抓取节律（单 URL、间隔 ≥60s、退避重试）与**实时资金流备路** `push2.eastmoney.com/api/qt/ulist.np/get`（实测 200；f62 主力净额 = f66 超大单 + f72 大单，仅当日快照，字段 f12/f14/f2/f3/f62/f184/f66/f69/f72/f75/f78/f81/f84/f87）；`fetch_data.py tencent` 新增 `--ulist` 解析器、`pipeline.py` 新增 `--ulist` 透传；`selftest.py` 增 ulist 备路项 → 43 项全过。
 - **v2.6.1**（2026-12-25 复核）：修 `fetch_data.py` 的 `tencent_day()`（腾讯真实结构 `data→代码→qfqday`，列序 open,close,high,low，原实现解析出 0 根）与 `tencent_snap()`（原取第一段 `v_` 导致多票串号，新增 `--code` 按代码选段，并修正 name/code 索引写反）；`pipeline.py tencent` 传 `--code`；`references/data-sourcing.md` 补 L2 三条可 curl 接口的 URL/返回结构/字段索引与「其他宿主没有富途 MCP 时怎么办」；`SKILL.md` 宿主适配节增工具名映射与 L2 直连指引；`README.md` 增 §5.1 打包与迁移；`selftest.py` 新增 4 项（tencent qfqday 解析、snap 按 code 选段、snap 隔离、pipeline tencent 端到端）→ 42 项全过。收紧 `data-sourcing.md` 口径。

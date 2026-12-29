@@ -283,3 +283,58 @@ def chart_scores(scores):
                % (left, h - 4))
     out.append("</svg>")
     return "\n".join(out)
+
+
+def chart_action_probs(ap):
+    """Action probability bar (buy/hold/sell) + factor evidence breakdown."""
+    title = "动作概率与量化依据"
+    if not ap:
+        return _empty(title, "动作概率数据缺失")
+    try:
+        buy = max(0, int(ap.get("buy", 0)))
+        hold = max(0, int(ap.get("hold", 0)))
+        sell = max(0, int(ap.get("sell", 0)))
+    except (TypeError, ValueError):
+        return _empty(title, "动作概率格式错误")
+    total = buy + hold + sell
+    if total <= 0:
+        return _empty(title, "动作概率为零")
+    factors = ap.get("factors") or []
+    w = 900
+    row_h = 24
+    h = 74 + len(factors) * row_h + 28
+    left, bar_w = 130, 620
+    out = ['<svg class="chart" viewBox="0 0 %d %d" role="img" xmlns="http://www.w3.org/2000/svg">' % (w, h),
+           '<title>%s</title><desc>持有 %d%% / 买入 %d%% / 卖出 %d%%</desc>' % (E(title), hold, buy, sell)]
+    segs = [("持有", hold, "var(--color-primary)"), ("买入", buy, "var(--up)"), ("卖出", sell, "var(--down)")]
+    x = left
+    for label, val, col in segs:
+        bw = bar_w * val / float(total)
+        if bw > 0:
+            out.append('<rect x="%.1f" y="14" width="%.1f" height="34" fill="%s" fill-opacity="0.88"/>' % (x, bw, col))
+        if bw >= 62:
+            out.append('<text x="%.1f" y="36" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="600" class="num">%s %d%%</text>'
+                       % (x + bw / 2.0, label, val))
+        x += bw
+    out.append('<text x="%d" y="63" fill="var(--color-muted-foreground)" font-size="11">持有 %d%% ｜ 买入 %d%% ｜ 卖出 %d%%（合计 100%%）</text>'
+               % (left, hold, buy, sell))
+    for i, f in enumerate(factors):
+        y = 86 + i * row_h
+        out.append('<text x="%d" y="%d" text-anchor="end" fill="var(--color-foreground)" font-size="12">%s</text>'
+                   % (left - 12, y, E(f.get("name", ""))))
+        out.append('<text x="%d" y="%d" fill="var(--color-muted-foreground)" font-size="12">%s</text>'
+                   % (left, y, E(f.get("reading", ""))))
+        try:
+            b, h_, sl = float(f.get("buy", 0)), float(f.get("hold", 0)), float(f.get("sell", 0))
+        except (TypeError, ValueError):
+            b = h_ = sl = 0.0
+        out.append('<text x="%d" y="%d" text-anchor="end" fill="var(--up)" font-size="12" class="num">买%.1f</text>'
+                   % (left + 430, y, b))
+        out.append('<text x="%d" y="%d" text-anchor="end" fill="var(--color-primary)" font-size="12" class="num">持%.1f</text>'
+                   % (left + 520, y, h_))
+        out.append('<text x="%d" y="%d" text-anchor="end" fill="var(--down)" font-size="12" class="num">卖%.1f</text>'
+                   % (left + 610, y, sl))
+    out.append('<text x="%d" y="%d" fill="var(--color-muted-foreground)" font-size="11">因子加权得分（当日数据可复算）</text>'
+               % (left, h - 6))
+    out.append("</svg>")
+    return "\n".join(out)

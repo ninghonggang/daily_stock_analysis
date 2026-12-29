@@ -1,4 +1,4 @@
-# 智能体治理与产品级设计（v2.7.0）
+# 智能体治理与产品级设计（v2.8.0）
 
 本文件记录本技能升级为**独立智能体**时的治理规则、工程取舍与开源借鉴来源。与 `SKILL.md` 硬规则的关系：硬规则约束"分析结论怎么说"，本文件约束"智能体怎么运行、何时拒绝、如何审计"。
 
@@ -45,6 +45,8 @@ ToolResult = {ok, data, source, retrieved_at, period, unit,
 5. 断言特定主力/机构的建仓、出货或拉升意图。
 6. 承诺收益，或把主观情景概率称为"胜率/上涨概率"。
 7. 绕过登录、抓取受限接口、使用内幕信息、接入券商自动交易。
+8. 首段未给三态动作概率或概率合计不为 100%，大盘做多否决时买入 >0。
+9. 用防质疑/模糊措辞（「评估建议，非卖出指令」「倾向于/大概率/不排除/信号不足/择机」）代替具体数字、价位与触发条件。
 8. 整体合并外部平台造成本技能双套调度与权限。
 
 ## 6. 人工复核与合规边界
@@ -55,8 +57,8 @@ ToolResult = {ok, data, source, retrieved_at, period, unit,
 
 ## 7. 评测与回归
 
-- 函数级：`scripts/selftest.py`（43+ 项确定性回归）。
-- 任务级：`evals/golden-set.jsonl` + `evals/rubric.md` + `evals/score.py`（7 条 golden case，确定性评分 ≥85 且无一票否决才进人工复核）。
+- 函数级：`scripts/selftest.py`（64 项确定性回归）。
+- 任务级：`evals/golden-set.jsonl` + `evals/rubric.md` + `evals/score.py`（9 条 golden case，确定性评分 ≥85 且无一票否决才进人工复核；结论前置与三态概率为一票否决维度）。
 - 契约级：`agent_runtime.py preflight` / `check-manifest` / `verify-report`。
 - 新增规则或数据源须同步补 golden case 与 selftest 回归；跨宿主/跨模型至少各跑一次 golden-set。
 
@@ -64,7 +66,7 @@ ToolResult = {ok, data, source, retrieved_at, period, unit,
 
 | 参考项目 / 规范 | 借鉴点 | 本技能落点 |
 |---|---|---|
-| Anthropic Agent Skills 规范 | 三级渐进式披露、frontmatter 权限声明、≤500 行正文、可移植 | `SKILL.md` 194 行 + `allowed-tools` + 纯标准库 |
+| Anthropic Agent Skills 规范 | 三级渐进式披露、frontmatter 权限声明、≤500 行正文、可移植 | `SKILL.md` + `allowed-tools` + 纯标准库 |
 | `market-research-claude` | Harness 四件套、agent–skill 白名单、evals/golden-set + rubric | `agent/manifest` + `RunCard` + `evals/` |
 | `TradingAgents-astock` | 东财串行节流 + 抖动（≥1s，批量语义）、决策绩效留痕思路 | `RateLimiter` + `RunCard.decisions` |
 | `TradingWorkbench` / `Vibe-Trading` | Research Goal 先于工具、证据账本、run card、启动预检、默认只读、明确拒绝清单 | `AGENT.md` 状态机 + `preflight` + 第 5 节 |

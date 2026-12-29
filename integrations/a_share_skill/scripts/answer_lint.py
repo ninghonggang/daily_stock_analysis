@@ -30,11 +30,21 @@ FORBIDDEN = [
 PROMISE_RE = re.compile(
     r"(将|会|要|必|即将|肯定|一定|有望)翻倍|翻倍在即|至少翻倍"
     r"|\b(will|going to|sure to|must|bound to)\s+double\b", re.I)
-HEDGE_WORDS = ["大概率", "倾向于", "不排除", "可能", "概率", "有望"]
-HEDGE_EN = ["likely", "lean", "probably", "may ", "not ruled out", "bias", "probability"]
-REVERSE_WORDS = ["反向声音", "反面声音", "最薄弱", "证伪", "反方", "空方观点", "风险提示"]
-REVERSE_EN = ["reverse voice", "bear case", "weakest assumption", "falsif", "counterpoint",
-              "priced in", "what is priced", "risk note"]
+# Concrete phrasing replaces vague hedges; defensive self-justify phrases are banned.
+DEFENSIVE_CN = [
+    "非卖出指令", "评估建议", "不得断言", "不可断言", "不能断言", "不得据此", "不能据此",
+    "不排除拆单", "不排除对倒", "信号不足", "证据等级 insufficient", "非事实",
+    "不作判断", "仅作观察", "大概率", "倾向于", "不排除", "择机", "视情况",
+    "适当关注", "可考虑", "评估后", "观望为主", "仅供参考", "防范质疑",
+]
+DEFENSIVE_EN = [
+    "not a sell instruction", "assessment only", "cannot assert", "must not assert",
+    "signal insufficient", "not ruled out", "likely", "lean toward", "may consider",
+]
+ACTION_PROB_RE = re.compile(r"(买入|持有|卖出|观望|加仓|减仓|buy|hold|sell)\s*[:：]?\s*(\d{1,3})\s*%", re.I)
+CONCRETE_RE = re.compile(r"(\d+(?:\.\d+)?%|\bMA\d+\b|\d+\.\d+\s*元|[≥≤><]\s*\d|止损|收盘价|量比)")
+REVERSE_WORDS = ["真实质疑", "质疑与反证", "反证数据"]
+REVERSE_EN = ["specific doubt", "counter-evidence"]
 BASIS_WORDS = ["均线", "MA", "回撤", "前高", "前低", "低点", "高点", "缺口", "密集", "整数", "收盘", "颈线", "布林", "ATR", "平台", "箱体"]
 BASIS_EN = ["moving average", "ma5", "ma10", "ma20", "ma60", "retrace", "prior high", "prior low",
             "gap", "cluster", "atr", "close", "swing high", "swing low", "fibonacci"]
@@ -72,10 +82,41 @@ def check(text):
     tl = t.lower()
     compact = re.sub(r"[\s*_`>#]", "", t)
 
+    # Strip the mandatory disclaimer before scanning for defensive filler words.
+    body = re.sub(r">?\s*\*{0,2}免责声明\*{0,2}[:：].*$", "", t, flags=re.M)
+    body = body.replace(DISCLAIMER_CN, "")
     has_cn = DISCLAIMER_CN.replace(" ", "") in compact
     has_en = DISCLAIMER_EN_CORE in tl and DISCLAIMER_EN_TAIL in tl
     if not (has_cn or has_en):
         add("critical", "disclaimer", "缺少固定免责声明原文", "在末尾原样附 output-templates.md 的中文/英文模板")
+
+    # Conclusion-first + quantified buy/hold/sell probabilities.
+    head = body[:420]
+    head_m = ACTION_PROB_RE.findall(head)
+    if len(head_m) < 3:
+        add("critical", "conclusion_first", "结论未前置或未给出持有/买入/卖出概率数据",
+            "首段直接写：持有 X%｜买入 Y%｜卖出 Z%，再写价位与条件")
+    ap_m = ACTION_PROB_RE.findall(body)
+    if len(ap_m) >= 3:
+        d = {}
+        for k, v in ap_m:
+            key = {"buy": "买入", "hold": "持有", "sell": "卖出"}.get(k.lower(), k)
+            d[key] = int(v)
+        if len(d) >= 3 and sum(d.values()) != 100:
+            add("critical", "action_prob_sum", "持有/买入/卖出概率合计 %d%%，不等于 100%%" % sum(d.values()),
+                "调整三态概率使合计 100%")
+    else:
+        add("warning", "action_prob_sum", "未同时给出买入/持有/卖出三类概率", "写 持有 X%｜买入 Y%｜卖出 Z%")
+
+    for w in DEFENSIVE_CN:
+        if w in body:
+            add("warning", "defensive_phrase", "出现防质疑/模糊措辞：%s" % w, "换成具体数字、价位与触发条件")
+            break
+    if "\u4e00" not in t:
+        for w in DEFENSIVE_EN:
+            if w in body.lower():
+                add("warning", "defensive_phrase", "出现防质疑/模糊措辞：%s" % w, "replace with explicit numbers and triggers")
+                break
 
     if not DATE_RE.search(t):
         add("critical", "time_stamp", "未找到任何数据日期", "标注数据时点，如 2026-12-23 收盘/盘中")
@@ -119,11 +160,11 @@ def check(text):
     elif len(probs) > 5:
         add("warning", "scenario_prob", "识别到多个概率值 %s，请人工确认情景合计 100%%" % probs, "明确列出三情景概率")
 
-    if ("概率" in t or "probability" in tl) and not any(w in t for w in ("主观估计", "主观")) and "subjective" not in tl:
-        add("warning", "subjective_prob", "给出概率但未标注'主观估计'", "加一句'概率为主观估计'")
+    if ("概率" in t or "probability" in tl) and not CONCRETE_RE.search(body):
+        add("warning", "subjective_prob", "给出概率但未附量化依据", "在概率旁注明大盘分、均线数、量比或赔率")
 
-    if not (any(w in t for w in REVERSE_WORDS) or any(w in tl for w in REVERSE_EN)):
-        add("critical", "reverse_voice", "缺少反向声音/证伪条件", "补 1–2 段：市场已定价什么、最薄弱假设是什么")
+    if "反向声音" in t:
+        add("warning", "defensive_phrase", "仍使用'反向声音'模板段", "仅列有数据支撑的真实质疑，没有则省略该段")
 
     has_branches_cn = "已持有" in t and "空仓" in t
     has_branches_en = bool(re.search(r"\b(holding|held|existing position|currently own)\b", tl)
@@ -136,15 +177,15 @@ def check(text):
 
     for w in FORBIDDEN:
         if w in t or w in tl:
-            add("critical", "forbidden_word", "出现违规承诺词：%s" % w, "改为概率化表述（倾向于/大概率/不排除）")
+            add("critical", "forbidden_word", "出现违规承诺词：%s" % w, "改为具体数字、价位与三态概率")
             break
     m = PROMISE_RE.search(t)
     if m:
-        add("critical", "forbidden_word", "出现收益承诺措辞：%s" % m.group(0), "改为概率化表述，不承诺收益")
+        add("critical", "forbidden_word", "出现收益承诺措辞：%s" % m.group(0), "用具体数字与条件化概率表述，不承诺收益")
 
     t_win = re.sub(r"(非|不是|并非|而非|不称|不叫|不算|不得称为|不能称为|不等于)胜率", "", t)
     if ("胜率" in t_win or re.search(r"\bwin[ -]?rate\b", tl)) and "样本" not in t and "sample" not in tl:
-        add("warning", "win_rate", "提到'胜率'但未附样本量与区间", "改为情景概率，或附样本量与 Wilson 95% 区间")
+        add("warning", "win_rate", "提到'胜率'但未附样本量与区间", "改为三情景权重与动作概率，或附样本量")
 
     refs = len(REF_RE.findall(t))
     if refs < 2 and "来源" not in t and "source" not in tl:
@@ -153,8 +194,8 @@ def check(text):
     if ("支撑" in t or "压力" in t) and not (any(w in t for w in BASIS_WORDS) or any(w in tl for w in BASIS_EN)):
         add("warning", "level_basis", "写了支撑/压力但未见计算依据", "注明均线/前高低/回撤位/缺口/密集区等依据")
 
-    if not (any(w in t for w in HEDGE_WORDS) or any(w in tl for w in HEDGE_EN)):
-        add("warning", "confidence_hedge", "缺少置信度措辞（大概率/倾向于/不排除）", "给出明确倾向而非绝对断言")
+    if not CONCRETE_RE.search(body):
+        add("warning", "concrete_basis", "缺少具体量化依据（价位/百分比/均线/量比）", "用具体数字替代模糊描述")
 
     if len(t.strip()) < 120:
         add("warning", "too_short", "回复过短，可能缺少情景或操作分支", "确认是否符合所选深度档位")

@@ -625,7 +625,13 @@ def _handle_sync_analysis(
             stock_code=skill_result["stock_code"],
             stock_name=skill_result["stock_name"],
             report=report.model_dump() if report else None,
-            diagnostic_summary={"engine": "a-share-stock-analyst", "html_url": skill_result.get("html_url")},
+            diagnostic_summary={
+                "engine": "a-share-stock-analyst",
+                "version": "v2.8.0",
+                "html_url": skill_result.get("html_url"),
+                "answer_url": "/skill-reports/%s/answer.md" % skill_result["stock_code"],
+                "action_probs": ((skill_result.get("skill") or {}).get("action_probs") or {}),
+            },
             created_at=datetime.now().isoformat(),
         )
 

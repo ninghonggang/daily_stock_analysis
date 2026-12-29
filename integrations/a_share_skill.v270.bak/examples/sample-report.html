@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>演示甲科技（600001）分析图 · 2026-12-23 10:01 盘中（未收盘，以收盘价为准）</title>
+<style>
+:root{
+  --color-primary:#1E40AF;--color-on-primary:#FFFFFF;--color-secondary:#3B82F6;--color-on-secondary:#000000;
+  --color-accent:#D97706;--color-on-accent:#000000;--color-background:#F8FAFC;--color-foreground:#1E3A8A;
+  --color-card:#FFFFFF;--color-card-foreground:#1E3A8A;--color-muted:#E9EEF6;--color-muted-foreground:#475569;
+  --color-border:#DBEAFE;--color-destructive:#DC2626;--color-on-destructive:#FFFFFF;--color-ring:#1E40AF;
+  --up:#DC2626;--down:#059669;--neutral:#D97706;
+  --space-1:8px;--space-2:16px;--space-3:24px;--radius:8px;
+  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --color-background:#0B0F19;--color-foreground:#E6EDF7;--color-card:#111827;--color-card-foreground:#E6EDF7;
+    --color-muted:#1E293B;--color-muted-foreground:#A8B7CE;--color-border:#26364F;--color-primary:#60A5FA;
+    --color-on-primary:#0B0F19;--color-secondary:#93C5FD;--color-accent:#F59E0B;--color-ring:#60A5FA;
+    --up:#F87171;--down:#34D399;--neutral:#FBBF24;
+  }
+}
+:root[data-theme="dark"]{
+  --color-background:#0B0F19;--color-foreground:#E6EDF7;--color-card:#111827;--color-card-foreground:#E6EDF7;
+  --color-muted:#1E293B;--color-muted-foreground:#A8B7CE;--color-border:#26364F;--color-primary:#60A5FA;
+  --color-on-primary:#0B0F19;--color-secondary:#93C5FD;--color-accent:#F59E0B;--color-ring:#60A5FA;
+  --up:#F87171;--down:#34D399;--neutral:#FBBF24;
+}
+*{box-sizing:border-box}
+html{background:var(--color-background);color:var(--color-foreground);font-family:var(--font-sans);font-size:14px;line-height:1.55}
+body{margin:0 auto;max-width:960px;padding:var(--space-3) var(--space-3) 40px}
+h1{font-size:26px;font-weight:600;line-height:1.3;margin:0}
+h2{font-size:16px;font-weight:600;margin:0 0 6px}
+p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--color-muted-foreground)}
+.small{font-size:12px}
+.up{color:var(--up)}.down{color:var(--down)}.neutral{color:var(--neutral)}
+header{padding-bottom:var(--space-2)}
+.masthead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-2)}
+.quote{display:flex;align-items:baseline;gap:var(--space-2);flex-wrap:wrap}
+.price{font-size:26px;font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:4px var(--space-3);margin-top:6px}
+.meta span{font-size:12px;color:var(--color-muted-foreground)}
+.verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2);padding:var(--space-2) 0;border-top:1px solid var(--color-border);border-bottom:1px solid var(--color-border)}
+.action{font-size:20px;font-weight:600;color:var(--color-primary)}
+.guardrail{background:var(--color-muted);border-left:3px solid var(--color-accent);padding:6px 12px;font-size:12px;margin-top:8px}
+figure{margin:0;padding:var(--space-2) 0;border-bottom:1px solid var(--color-border)}
+figcaption{font-size:13px;margin-top:6px;color:var(--color-foreground)}
+svg.chart{display:block;width:100%;height:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)}
+.branch{padding:var(--space-2) 0}
+.branch h3{font-size:14px;font-weight:600;margin:0 0 4px}
+.branch p{font-size:13px;margin-bottom:3px}
+footer{padding-top:var(--space-2)}
+footer ol{margin:6px 0;padding-left:18px;font-size:12px}
+.disclaimer{margin-top:var(--space-2);padding:10px 12px;background:var(--color-muted);font-size:12px;color:var(--color-muted-foreground)}
+@media (max-width:640px){
+  body{padding:var(--space-2)}
+  h1{font-size:22px}.price{font-size:22px}
+  .two{grid-template-columns:1fr}
+  figure{overflow-x:auto}
+  svg.chart{min-width:600px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="masthead">
+    <h1>演示甲科技 <span class="num muted" style="font-size:17px;font-weight:400">600001</span></h1>
+    <div class="quote">
+      <span class="price num up">¥12.72</span>
+      <span class="num up" style="font-size:16px;font-weight:600">+2.28% ▲</span>
+    </div>
+  </div>
+  <div class="meta">
+    <span>2026-12-23 10:01 盘中（未收盘，以收盘价为准）</span><span>盘中</span>
+    <span>大盘 <strong class="num">58</strong> · 震荡档，未触发做多否决</span>
+  </div>
+</header>
+
+<div class="verdict">
+  <span class="action">持有</span>
+  <span class="muted">置信度 中等</span>
+  <span>价格突破但量能未确认，倾向于持有不追高；基准情景 12.45–12.90 高位震荡（主观估计 45%）。</span>
+</div>
+<p class="guardrail"><strong>护栏理由：</strong>价格突破但量能未确认、盘中未收盘，动作维持持有，不升级为买入。</p>
+
+<figure>
+  <h2>价格走势与关键价位</h2>
+  <svg class="chart" viewBox="0 0 900 380" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>价格走势与关键价位</title><desc>红涨绿跌K线、均线与压力支撑价位带</desc>
+<line x1="58" y1="264.0" x2="782" y2="264.0" stroke="var(--color-border)" stroke-width="0.5"/>
+<text x="50" y="268.0" text-anchor="end" fill="var(--color-muted-foreground)" font-size="11" class="num">11.91</text>
+<line x1="58" y1="205.5" x2="782" y2="205.5" stroke="var(--color-border)" stroke-width="0.5"/>
+<text x="50" y="209.5" text-anchor="end" fill="var(--color-muted-foreground)" font-size="11" class="num">12.24</text>
+<line x1="58" y1="147.0" x2="782" y2="147.0" stroke="var(--color-border)" stroke-width="0.5"/>
+<text x="50" y="151.0" text-anchor="end" fill="var(--color-muted-foreground)" font-size="11" class="num">12.57</text>
+<line x1="58" y1="88.5" x2="782" y2="88.5" stroke="var(--color-border)" stroke-width="0.5"/>
+<text x="50" y="92.5" text-anchor="end" fill="var(--color-muted-foreground)" font-size="11" class="num">12.89</text>
+<line x1="58" y1="30.0" x2="782" y2="30.0" stroke="var(--color-border)" stroke-width="0.5"/>
+<text x="50" y="34.0" text-anchor="end" fill="var(--color-muted-foreground)" font-size="11" class="num">13.22</text>
+<line x1="58" y1="42.5" x2="782" y2="42.5" stroke="var(--up)" stroke-width="1.2" stroke-dasharray="5 4" fill="none"/>
+<text x="790" y="46.5" fill="var(--up)" font-size="12" font-weight="600">压力 13.15–13.50</text>
+<line x1="58" y1="99.7" x2="782" y2="99.7" stroke="var(--up)" stroke-width="1.2" stroke-dasharray="5 4" fill="none"/>
+<text x="790" y="103.7" fill="var(--up)" font-size="12" font-weight="600">压力 12.83–12.90</text>
+<line x1="58" y1="167.5" x2="782" y2="167.5" stroke="var(--down)" stroke-width="1.2" stroke-dasharray="5 4" fill="none"/>
+<text x="790" y="171.5" fill="var(--down)" font-size="12" font-weight="600">支撑 12.45–12.48</text>
+<line x1="58" y1="180.0" x2="782" y2="180.0" stroke="var(--down)" stroke-width="1.2" stroke-dasharray="5 4" fill="none"/>
+<text x="790" y="184.0" fill="var(--down)" font-size="12" font-weight="600">支撑 12.38</text>
+<line x1="58" y1="215.8" x2="782" y2="215.8" stroke="var(--down)" stroke-width="1.2" stroke-dasharray="5 4" fill="none"/>
+<text x="790" y="219.8" fill="var(--down)" font-size="12" font-weight="600">支撑 12.18–12.30</text>
+<line x1="75.2" y1="215.8" x2="75.2" y2="251.5" stroke="var(--up)" stroke-width="1.2"/>
+<rect x="68.2" y="222.9" width="14.0" height="16.1" fill="var(--up)" rx="1"/>
+<rect x="68.2" y="302.8" width="14.0" height="21.2" fill="var(--up)" fill-opacity="0.45"/>
+<text x="75.2" y="366" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">11-25</text>
+<line x1="109.7" y1="201.5" x2="109.7" y2="230.0" stroke="var(--up)" stroke-width="1.2"/>
+<rect x="102.7" y="208.6" width="14.0" height="14.3" fill="var(--up)" rx="1"/>
+<rect x="102.7" y="300.7" width="14.0" height="23.3" fill="var(--up)" fill-opacity="0.45"/>
+<line x1="144.2" y1="197.9" x2="144.2" y2="221.1" stroke="var(--down)" stroke-width="1.2"/>
+<rect x="137.2" y="208.6" width="14.0" height="5.4" fill="var(--down)" rx="1"/>
+<rect x="137.2" y="303.7" width="14.0" height="20.3" fill="var(--down)" fill-opacity="0.45"/>
+<line x1="178.7" y1="194.3" x2="178.7" y2="219.3" stroke="var(--up)" stroke-width="1.2"/>
+<rect x="171.7" y="199.7" width="14.0" height="14.3" fill="var(--up)" rx="1"/>
+<rect x="171.7" y="301.8" width="14.0" height="22.2" fill="var(--up)" fill-opacity="0.45"/>
+<line x1="213.1" y1="185.4" x2="213.1" y2="212.2" stroke="var(--up)" stroke-width="1.2"/>
+<rect x="206.1" y="192.5" width="14.0" height="7.1" fill="var(--up)" rx="1"/>
+<rect x="206.1" y="298.2" width="14.0" height="25.8" fill="var(--up)" fill-opacity="0.45"/>
+<text x="213.1" y="366" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">12-01</text>
+<line x1="247.6" y1="187.2" x2="247.6" y2="208.6" stroke="var(--down)" stroke-width="1.2"/>
+<rect x="240.6" y="192.5" width="14.0" height="10.7" fill="var(--down)" rx="1"/>
+<rect x="240.6" y="301.4" width="14.0" height="22.6" fill="var(--down)" fill-opacity="0.45"/>
+<line x1="282.1" y1="194.3" x2="282.1" y2="215.8" stroke="var(--down)" stroke-width="1.2"/>
+<rect x="275.1" y="203.3" width="14.0" height="7.1" fill="var(--down)" rx="1"/>
+<rect x="275.1" y="303.2" width="14.0" height="20.8" fill="var(--down)" fill-opacity="0.45"/>
+<line x1="316.6" y1="196.1" x2="316.6" y2="214.0" stroke="var(--up)" stroke-width="1.2"/>
+<rect x="309.6" y="201.5" width="14.0" height="8.9" fill="var(--up)" rx="1"/>
+<rect x="309.6" y="303.9" width="14.0" height="20.1" fill="var(--up)" fill-opacity="0.45"/>
+<line x1="351.0" y1="180.0" x2="351.0" y2="205.0" stroke="var(--up)" stroke-width="1.2"/>
+<rect x="344.0" y="185.4" width="14.0" height="16.1" fill="var(--up)" rx="1"/>
+<rect x="344.0" y="296.8" width="14.0" height="27.2" fill="var(--up)" fill-opacity="0.45"/>
+<text x="351.0" y="366" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">12-05</text>
+<line x1="385.5" y1="169.3" x2="385.5" y2="194.3" stroke="var(--up)" stroke-width="1.2"/>
+<rect x="378.5" y="174.7" width="14.0" height="10.7" fill="var(--up)" rx="1"/>
+<rect x="378.5" y="294.9" width="14.0" height="29.1" fill="var(--up)" fill-opacity="0.45"/>
+<line x1="420.0" y1="162.2" x2="420.0" y2="183.6" stroke="var(--up)" stroke-width="1.2"/>
+<rect x="413.0" y="167.5" width="14.0" height="7.1" fill="var(--up)" rx="1"/>
+<rect x="413.0" y="293.8" width="14.0" height="30.2" fill="var(--up)" fill-opacity="0.45"/>
+<line x1="454.5" y1="87.2" x2="454.5" y2="172.9" stroke="var(--up)" stroke-width="1.2"/>
+<rect x="447.5" y="99.7" width="14.0" height="67.9" fill="var(--up)" rx="1"/>
+<rect x="447.5" y="282.0" width="14.0" height="42.0" fill="var(--up)" fill-opacity="0.45"/>
+<line x1="489.0" y1="90.7" x2="489.0" y2="144.3" stroke="var(--down)" stroke-width="1.2"/>
+<rect x="482.0" y="99.7" width="14.0" height="33.9" fill="var(--down)" rx="1"/>
+<rect x="482.0" y="288.5" width="14.0" height="35.5" fill="var(--down)" fill-opacity="0.45"/>
+<text x="489.0" y="366" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">12-11</text>
+<line x1="523.4" y1="122.9" x2="523.4" y2="165.7" stroke="var(--down)" stroke-width="1.2"/>
+<rect x="516.4" y="133.6" width="14.0" height="25.0" fill="var(--down)" rx="1"/>
+<rect x="516.4" y="292.2" width="14.0" height="31.8" fill="var(--down)" fill-opacity="0.45"/>
+<line x1="557.9" y1="147.9" x2="557.9" y2="180.0" stroke="var(--down)" stroke-width="1.2"/>
+<rect x="550.9" y="158.6" width="14.0" height="12.5" fill="var(--down)" rx="1"/>
+<rect x="550.9" y="296.3" width="14.0" height="27.7" fill="var(--down)" fill-opacity="0.45"/>
+<line x1="592.4" y1="155.0" x2="592.4" y2="176.5" stroke="var(--up)" stroke-width="1.2"/>
+<rect x="585.4" y="162.2" width="14.0" height="8.9" fill="var(--up)" rx="1"/>
+<rect x="585.4" y="299.1" width="14.0" height="24.9" fill="var(--up)" fill-opacity="0.45"/>
+<line x1="626.9" y1="149.7" x2="626.9" y2="169.3" stroke="var(--up)" stroke-width="1.2"/>
+<rect x="619.9" y="155.0" width="14.0" height="7.1" fill="var(--up)" rx="1"/>
+<rect x="619.9" y="298.2" width="14.0" height="25.8" fill="var(--up)" fill-opacity="0.45"/>
+<text x="626.9" y="366" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">12-17</text>
+<line x1="661.3" y1="140.8" x2="661.3" y2="160.4" stroke="var(--up)" stroke-width="1.2"/>
+<rect x="654.3" y="146.1" width="14.0" height="8.9" fill="var(--up)" rx="1"/>
+<rect x="654.3" y="295.4" width="14.0" height="28.6" fill="var(--up)" fill-opacity="0.45"/>
+<line x1="695.8" y1="130.0" x2="695.8" y2="153.3" stroke="var(--up)" stroke-width="1.2"/>
+<rect x="688.8" y="137.2" width="14.0" height="8.9" fill="var(--up)" rx="1"/>
+<rect x="688.8" y="292.6" width="14.0" height="31.4" fill="var(--up)" fill-opacity="0.45"/>
+<line x1="730.3" y1="106.8" x2="730.3" y2="144.3" stroke="var(--down)" stroke-width="1.2"/>
+<rect x="723.3" y="137.2" width="14.0" height="8.9" fill="var(--down)" rx="1"/>
+<rect x="723.3" y="290.4" width="14.0" height="33.6" fill="var(--down)" fill-opacity="0.45"/>
+<line x1="764.8" y1="108.6" x2="764.8" y2="140.8" stroke="var(--up)" stroke-width="1.2"/>
+<rect x="757.8" y="119.3" width="14.0" height="26.8" fill="var(--up)" rx="1"/>
+<rect x="757.8" y="318.0" width="14.0" height="6.0" fill="var(--up)" fill-opacity="0.45"/>
+<text x="764.8" y="366" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">12-23</text>
+<polyline points="213.1,207.5 247.6,203.6 282.1,204.0 316.6,201.5 351.0,198.6 385.5,195.0 420.0,187.9 454.5,165.8 489.0,152.2 523.4,146.8 557.9,146.1 592.4,145.0 626.9,156.1 661.3,158.6 695.8,154.3 730.3,149.3 764.8,140.8" fill="none" stroke="var(--color-primary)" stroke-width="1.5" opacity="0.9"/>
+<polyline points="730.3,174.5 764.8,169.3" fill="none" stroke="var(--color-accent)" stroke-width="1.5" opacity="0.9"/>
+<line x1="58" y1="119.3" x2="782" y2="119.3" stroke="var(--color-foreground)" stroke-width="1.6"/>
+<text x="790" y="123.3" fill="var(--color-foreground)" font-size="12" font-weight="600" class="num">现价 12.72</text>
+<text x="58" y="378" fill="var(--color-muted-foreground)" font-size="11">红涨 / 绿跌 · 蓝线 MA5 · 橙线 MA20 · 下方为成交量</text>
+</svg>
+  <figcaption>关键价位：支撑 12.45–12.48（突破回踩位）｜压力 12.83–12.90（前高与缺口）。</figcaption>
+</figure>
+
+<figure>
+  <h2>三情景概率与赔率</h2>
+  <svg class="chart" viewBox="0 0 900 316" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>三情景概率与赔率</title><desc>三情景主观概率条与价格赔率尺</desc>
+<text x="20" y="22" fill="var(--color-muted-foreground)" font-size="12">概率（主观估计，非胜率）</text>
+<text x="156" y="59" text-anchor="end" fill="var(--color-foreground)" font-size="13" font-weight="600">基准</text>
+<rect x="170" y="42" width="490" height="22" rx="3" fill="var(--color-muted)"/>
+<rect x="170" y="42" width="220.5" height="22" rx="3" fill="var(--color-primary)" fill-opacity="0.85"/>
+<text x="672" y="59" fill="var(--color-primary)" font-size="13" font-weight="600" class="num">45%</text>
+<text x="726" y="59" fill="var(--color-muted-foreground)" font-size="11">12.45–12.90</text>
+<text x="156" y="99" text-anchor="end" fill="var(--color-foreground)" font-size="13" font-weight="600">冲高</text>
+<rect x="170" y="82" width="490" height="22" rx="3" fill="var(--color-muted)"/>
+<rect x="170" y="82" width="171.5" height="22" rx="3" fill="var(--up)" fill-opacity="0.85"/>
+<text x="672" y="99" fill="var(--up)" font-size="13" font-weight="600" class="num">35%</text>
+<text x="726" y="99" fill="var(--color-muted-foreground)" font-size="11">13.15–13.50</text>
+<text x="156" y="139" text-anchor="end" fill="var(--color-foreground)" font-size="13" font-weight="600">回落</text>
+<rect x="170" y="122" width="490" height="22" rx="3" fill="var(--color-muted)"/>
+<rect x="170" y="122" width="98.0" height="22" rx="3" fill="var(--down)" fill-opacity="0.85"/>
+<text x="672" y="139" fill="var(--down)" font-size="13" font-weight="600" class="num">20%</text>
+<text x="726" y="139" fill="var(--color-muted-foreground)" font-size="11">12.18–12.30</text>
+<text x="20" y="176" fill="var(--color-muted-foreground)" font-size="12">赔率尺（止损 / 入场 / 目标）</text>
+<line x1="170" y1="234" x2="660" y2="234" stroke="var(--color-border)" stroke-width="3"/>
+<line x1="170.0" y1="234" x2="386.4" y2="234" stroke="var(--down)" stroke-width="5"/>
+<line x1="386.4" y1="234" x2="660.0" y2="234" stroke="var(--up)" stroke-width="5"/>
+<circle cx="170.0" cy="234" r="5" fill="var(--down)"/>
+<text x="170.0" y="222" text-anchor="middle" fill="var(--down)" font-size="12" font-weight="600" class="num">12.38</text>
+<text x="170.0" y="258" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">止损</text>
+<circle cx="386.4" cy="234" r="5" fill="var(--color-foreground)"/>
+<text x="386.4" y="222" text-anchor="middle" fill="var(--color-foreground)" font-size="12" font-weight="600" class="num">12.72</text>
+<text x="386.4" y="258" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">入场/现价</text>
+<circle cx="660.0" cy="234" r="5" fill="var(--up)"/>
+<text x="660.0" y="222" text-anchor="middle" fill="var(--up)" font-size="12" font-weight="600" class="num">13.15</text>
+<text x="660.0" y="258" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">目标</text>
+<text x="170" y="284" fill="var(--color-foreground)" font-size="12" class="num">上行 +3.4% · 下行 −2.7% · 赔率 1.26R</text>
+</svg>
+  <figcaption>基准 45% ｜ 冲高 35% ｜ 回落 20%（主观估计，非胜率；概率合计 100%）。</figcaption>
+</figure>
+
+<figure>
+  <h2>主力资金净额</h2>
+  <svg class="chart" viewBox="0 0 900 250" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>主力资金净额</title><desc>每日主力净额柱状图，红为净流入、绿为净流出</desc>
+<line x1="58" y1="119.0" x2="870" y2="119.0" stroke="var(--color-muted-foreground)" stroke-width="1"/>
+<text x="58" y="18" fill="var(--color-muted-foreground)" font-size="11">单位：亿元 · 红进 / 绿出</text>
+<rect x="91.8" y="99.4" width="34.0" height="19.6" fill="var(--up)" rx="2"/>
+<text x="108.8" y="93.4" text-anchor="middle" fill="var(--up)" font-size="11" class="num">+0.18</text>
+<text x="108.8" y="236" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">12-14</text>
+<rect x="193.2" y="119.0" width="34.0" height="45.8" fill="var(--down)" rx="2"/>
+<text x="210.2" y="178.8" text-anchor="middle" fill="var(--down)" font-size="11" class="num">-0.42</text>
+<text x="210.2" y="236" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">12-15</text>
+<rect x="294.8" y="119.0" width="34.0" height="30.5" fill="var(--down)" rx="2"/>
+<text x="311.8" y="163.5" text-anchor="middle" fill="var(--down)" font-size="11" class="num">-0.28</text>
+<text x="311.8" y="236" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">12-16</text>
+<rect x="396.2" y="105.9" width="34.0" height="13.1" fill="var(--up)" rx="2"/>
+<text x="413.2" y="99.9" text-anchor="middle" fill="var(--up)" font-size="11" class="num">+0.12</text>
+<text x="413.2" y="236" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">12-17</text>
+<rect x="497.8" y="80.9" width="34.0" height="38.1" fill="var(--up)" rx="2"/>
+<text x="514.8" y="74.9" text-anchor="middle" fill="var(--up)" font-size="11" class="num">+0.35</text>
+<text x="514.8" y="236" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">12-18</text>
+<rect x="599.2" y="119.0" width="34.0" height="17.4" fill="var(--down)" rx="2"/>
+<text x="616.2" y="150.4" text-anchor="middle" fill="var(--down)" font-size="11" class="num">-0.16</text>
+<text x="616.2" y="236" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">12-21</text>
+<rect x="700.8" y="119.0" width="34.0" height="85.0" fill="var(--down)" rx="2"/>
+<text x="717.8" y="218.0" text-anchor="middle" fill="var(--down)" font-size="11" class="num">-0.78</text>
+<text x="717.8" y="236" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">12-22</text>
+<rect x="802.2" y="119.0" width="34.0" height="33.8" fill="var(--down)" rx="2"/>
+<text x="819.2" y="166.8" text-anchor="middle" fill="var(--down)" font-size="11" class="num">-0.31</text>
+<text x="819.2" y="236" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">12-23</text>
+<text x="58" y="248" fill="var(--color-foreground)" font-size="12">连续 2 日净流出 · 信号不足 · 不足 3 日 · 3 日累计 −1.45 亿</text>
+</svg>
+  <figcaption>连续 2 日净流出 · 信号不足 · 不足 3 日 · 3 日累计 −1.45 亿（估算口径）。</figcaption>
+</figure>
+
+<figure>
+  <h2>六维强弱</h2>
+  <svg class="chart" viewBox="0 0 900 296" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>六维强弱</title><desc>六维评分条（0-10分）</desc>
+<text x="136" y="45" text-anchor="end" fill="var(--color-foreground)" font-size="13">位置与结构</text>
+<rect x="150" y="30" width="580" height="18" rx="3" fill="var(--color-muted)"/>
+<rect x="150" y="30" width="435.0" height="18" rx="3" fill="var(--up)" fill-opacity="0.85"/>
+<text x="744" y="45" fill="var(--up)" font-size="13" font-weight="600" class="num">7.5</text>
+<text x="136" y="87" text-anchor="end" fill="var(--color-foreground)" font-size="13">量价与资金</text>
+<rect x="150" y="72" width="580" height="18" rx="3" fill="var(--color-muted)"/>
+<rect x="150" y="72" width="232.0" height="18" rx="3" fill="var(--down)" fill-opacity="0.85"/>
+<text x="744" y="87" fill="var(--down)" font-size="13" font-weight="600" class="num">4.0</text>
+<text x="136" y="129" text-anchor="end" fill="var(--color-foreground)" font-size="13">基本面与估值</text>
+<rect x="150" y="114" width="580" height="18" rx="3" fill="var(--color-muted)"/>
+<rect x="150" y="114" width="464.0" height="18" rx="3" fill="var(--up)" fill-opacity="0.85"/>
+<text x="744" y="129" fill="var(--up)" font-size="13" font-weight="600" class="num">8.0</text>
+<text x="136" y="171" text-anchor="end" fill="var(--color-foreground)" font-size="13">催化与板块</text>
+<rect x="150" y="156" width="580" height="18" rx="3" fill="var(--color-muted)"/>
+<rect x="150" y="156" width="377.0" height="18" rx="3" fill="var(--color-primary)" fill-opacity="0.85"/>
+<text x="744" y="171" fill="var(--color-primary)" font-size="13" font-weight="600" class="num">6.5</text>
+<text x="136" y="213" text-anchor="end" fill="var(--color-foreground)" font-size="13">风险控制</text>
+<rect x="150" y="198" width="580" height="18" rx="3" fill="var(--color-muted)"/>
+<rect x="150" y="198" width="348.0" height="18" rx="3" fill="var(--color-primary)" fill-opacity="0.85"/>
+<text x="744" y="213" fill="var(--color-primary)" font-size="13" font-weight="600" class="num">6.0</text>
+<text x="136" y="255" text-anchor="end" fill="var(--color-foreground)" font-size="13">赔率结构</text>
+<rect x="150" y="240" width="580" height="18" rx="3" fill="var(--color-muted)"/>
+<rect x="150" y="240" width="319.0" height="18" rx="3" fill="var(--color-primary)" fill-opacity="0.85"/>
+<text x="744" y="255" fill="var(--color-primary)" font-size="13" font-weight="600" class="num">5.5</text>
+<text x="150" y="292" fill="var(--color-muted-foreground)" font-size="11">0–10 主观评分 · ≥7 强 / ≤4 弱 · 颜色与数值双重标注</text>
+</svg>
+  <figcaption>最强：基本面与估值（8.0）｜最弱：量价与资金（4.0）。</figcaption>
+</figure>
+
+<div class="two">
+  <div class="branch"><h3>已持有</h3><p><strong>动作：</strong>继续持有，止损上移至 12.45（收盘价跌破离场），极限止损 12.38</p><p><strong>止损：</strong>12.45 / 极限 12.38</p><p><strong>失效条件：</strong>冲 12.83–12.90 但成交不足 140 万手、留长上影时减 1/3–1/2</p></div>
+  <div class="branch"><h3>空仓</h3><p><strong>动作：</strong>12.72–12.78 不追；等回踩 12.50–12.60 缩量企稳小仓试错</p><p><strong>止损：</strong>12.38</p><p><strong>触发条件：</strong>或放量收盘站上 12.90 再右侧跟随</p></div>
+</div>
+
+<footer>
+  <p class="small">12/22 大涨当天超大单净流出 6918 万，机构借利好减仓、中小单接力；若中东缓和、布油回落至 88 下方，股价可能一天回吐 12/22 的涨幅。判断最薄弱的假设是「地缘溢价能维持到周末」。 盯盘：布油能否守在 90 上方；全天成交能否到 140–160 万手；12.83–12.90 是放量突破还是冲高回落。</p>
+  <ol class="small"><li>[1] 东方财富资金流，2026-12-22 收盘（第三方行情口径）</li><li>[2] 腾讯自选股，2026-12-23 10:01 盘中（第三方行情口径）</li><li>[3] 公司 2026 年三季报（一手来源）</li><li>[4] 新华社/新浪财经，2026-12-23（非一手，需核实原文）</li></ol>
+  <p class="disclaimer">免责声明：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。</p>
+  <p class="small muted">a-share-stock-analyst · 结构化分析图 · 仅供研究，不构成投资建议</p>
+</footer>
+</body>
+</html>

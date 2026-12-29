@@ -165,16 +165,19 @@ def preflight(root=None):
     add("required-files", not missing, "missing=%s" % ",".join(missing) if missing else "%d files" % len(required))
 
     fm = read_frontmatter(os.path.join(root, "SKILL.md"))
-    name_ok = fm.get("name") == os.path.basename(root) and len(fm.get("name", "")) <= 64
+    manifest_path = os.path.join(root, "agent", "agent-manifest.json")
+    man = json.load(open(manifest_path, "r", encoding="utf-8")) if os.path.isfile(manifest_path) else {}
+    # Embedded hosts may rename the directory (e.g. integrations/a_share_skill);
+    # validate frontmatter.name against the manifest identity instead of the folder name.
+    expected_name = man.get("name") or os.path.basename(root)
+    name_ok = fm.get("name") == expected_name and len(fm.get("name", "")) <= 64
     desc_ok = 0 < len(fm.get("description", "")) <= 1024
     add("frontmatter.name", name_ok, fm.get("name", ""))
     add("frontmatter.description", desc_ok, "%d chars" % len(fm.get("description", "")))
     allowed = fm.get("allowed-tools", "")
     add("frontmatter.allowed-tools", bool(allowed), allowed)
 
-    manifest_path = os.path.join(root, "agent", "agent-manifest.json")
     if os.path.isfile(manifest_path):
-        man = json.load(open(manifest_path, "r", encoding="utf-8"))
         skill_head = open(os.path.join(root, "SKILL.md"), "r", encoding="utf-8").read()[:600]
         add("manifest.version", bool(man.get("version")) and man["version"] in skill_head,
             man.get("version", ""))
