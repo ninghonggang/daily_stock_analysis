@@ -64,6 +64,7 @@ export const ReportSummary: React.FC<ReportSummaryProps> = ({
         meta={meta}
         summary={summary}
         details={details}
+        diagnosticSummary={diagnosticSummary}
         isHistory={isHistory}
         watchlist={watchlist}
       />

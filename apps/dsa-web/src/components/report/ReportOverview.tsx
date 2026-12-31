@@ -3,6 +3,7 @@ import type {
   ReportDetails as ReportDetailsType,
   ReportMeta,
   ReportSummary as ReportSummaryType,
+  RunDiagnosticSummary,
 } from '../../types/analysis';
 import { Badge, Button, Card, ScoreGauge } from '../common';
 import { formatDateTime } from '../../utils/format';
@@ -20,6 +21,7 @@ interface ReportOverviewProps {
   meta: ReportMeta;
   summary: ReportSummaryType;
   details?: ReportDetailsType;
+  diagnosticSummary?: RunDiagnosticSummary;
   isHistory?: boolean;
   watchlist?: {
     isInWatchlist: (code: string) => boolean;
@@ -171,6 +173,7 @@ export const ReportOverview: React.FC<ReportOverviewProps> = ({
   meta,
   summary,
   details,
+  diagnosticSummary,
   watchlist,
 }) => {
   const { t } = useUiLanguage();
@@ -254,6 +257,12 @@ export const ReportOverview: React.FC<ReportOverviewProps> = ({
 
   return (
     <div className="space-y-5">
+      <SkillEngineStrip
+        details={details}
+        diagnosticSummary={diagnosticSummary}
+        stockCode={meta.stockCode}
+      />
+
       {/* 主信息区 - 两列布局 */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
         {/* 左侧：股票信息与结论 */}
@@ -343,8 +352,6 @@ export const ReportOverview: React.FC<ReportOverviewProps> = ({
               ) : null}
             </div>
           </Card>
-
-          <SkillEngineStrip details={details} />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
             {/* 操作建议 */}

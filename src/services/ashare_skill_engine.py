@@ -732,7 +732,7 @@ def analyze_stock(code: str, *, force_refresh: bool = False, phase: Optional[str
             "report_language": "zh",
         },
         "summary": {
-            "analysis_summary": "%s。%s" % (probs_txt, skill_report["headline"]),
+            "analysis_summary": skill_report["headline"],
             "operation_advice": "%s。%s" % (probs_txt, advice),
             "action": action,
             "action_label": action_label,
@@ -807,9 +807,13 @@ def analyze_stock(code: str, *, force_refresh: bool = False, phase: Optional[str
     result = {
         "stock_code": digits,
         "stock_name": quote["name"],
+        "engine": "a-share-stock-analyst v2.8.0 (deterministic)",
         "report": dsa_report_data,
         "skill": skill_report,
         "html_url": html_url,
+        "answer_url": "/skill-reports/%s/answer.md" % digits,
+        "action_probs": skill_report.get("action_probs"),
+        "conclusion_basis": skill_report.get("conclusion_basis"),
         "generated_at": now,
     }
     _CACHE[key] = (time.time(), result)

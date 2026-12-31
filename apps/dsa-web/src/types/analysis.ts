@@ -494,6 +494,18 @@ export interface RunDiagnosticSummary {
   reason: string;
   components: Record<string, RunDiagnosticComponent>;
   copyText: string;
+  engine?: string;
+  version?: string;
+  htmlUrl?: string;
+  answerUrl?: string;
+  actionProbs?: {
+    buy?: number;
+    hold?: number;
+    sell?: number;
+    veto?: boolean;
+    basis?: string;
+    factors?: Array<Record<string, unknown>>;
+  };
 }
 
 /** Sync analysis response */

@@ -1,9 +1,11 @@
 import type React from 'react';
-import type { ReportDetails as ReportDetailsType } from '../../types/analysis';
+import type { ReportDetails as ReportDetailsType, RunDiagnosticSummary } from '../../types/analysis';
 import { Badge, Card } from '../common';
 
 interface SkillEngineStripProps {
   details?: ReportDetailsType;
+  diagnosticSummary?: RunDiagnosticSummary | null;
+  stockCode?: string;
 }
 
 type ActionProbs = {
@@ -14,25 +16,48 @@ type ActionProbs = {
   basis?: string;
 };
 
-const pick = (raw: Record<string, unknown>, camel: string, snake: string): unknown =>
-  raw[camel] !== undefined ? raw[camel] : raw[snake];
+const pick = (...sources: Array<unknown>) =>
+  (camel: string, snake?: string): unknown => {
+    for (const src of sources) {
+      if (!src || typeof src !== 'object') continue;
+      const obj = src as Record<string, unknown>;
+      const key = snake || camel;
+      if (obj[camel] !== undefined && obj[camel] !== null) return obj[camel];
+      if (obj[key] !== undefined && obj[key] !== null) return obj[key];
+    }
+    return undefined;
+  };
 
 /**
- * Visible entry for the deterministic a-share-stock-analyst engine (v2.8.0).
- * Shows quantified hold/buy/sell probabilities, factor basis and report links.
+ * Visible first-screen entry for the deterministic a-share-stock-analyst engine (v2.8.0).
+ * Reads engine metadata from diagnosticSummary or rawResult and shows quantified
+ * hold/buy/sell probabilities, factor basis and report links.
  */
-export const SkillEngineStrip: React.FC<SkillEngineStripProps> = ({ details }) => {
-  const raw = details?.rawResult;
-  if (!raw || typeof raw !== 'object') return null;
+export const SkillEngineStrip: React.FC<SkillEngineStripProps> = ({
+  details,
+  diagnosticSummary,
+  stockCode,
+}) => {
+  const raw = (details?.rawResult && typeof details.rawResult === 'object'
+    ? details.rawResult : undefined) as Record<string, unknown> | undefined;
+  const get = pick(diagnosticSummary as unknown, raw);
 
-  const engine = String(pick(raw, 'engine', 'engine') || '');
-  if (!engine.includes('a-share-stock-analyst')) return null;
+  const engine = String(get('engine') || '');
+  const version = String(get('version') || engine.match(/v\d+\.\d+\.\d+/)?.[0] || 'v2.8.0');
+  const probsRaw = (get('actionProbs', 'action_probs') || get('probs')) as ActionProbs | undefined;
+  const exactCode = String(stockCode || get('stockCode', 'stock_code') || '').match(/\d{6}/)?.[0] || '';
+  const htmlUrlRaw = get('htmlUrl', 'html_url');
+  const answerUrlRaw = get('answerUrl', 'answer_url');
+  const htmlUrl = typeof htmlUrlRaw === 'string' && htmlUrlRaw
+    ? htmlUrlRaw : (exactCode ? `/skill-reports/${exactCode}/report.html` : '');
+  const answerUrl = typeof answerUrlRaw === 'string' && answerUrlRaw
+    ? answerUrlRaw : (exactCode ? `/skill-reports/${exactCode}/answer.md` : '');
+  const basis = String(get('conclusionBasis', 'conclusion_basis') || probsRaw?.basis || '');
 
-  const version = engine.match(/v\d+\.\d+\.\d+/)?.[0] || '';
-  const probsRaw = pick(raw, 'actionProbs', 'action_probs') as ActionProbs | undefined;
-  const htmlUrl = pick(raw, 'htmlUrl', 'html_url');
-  const answerUrl = pick(raw, 'answerUrl', 'answer_url');
-  const basis = String(pick(raw, 'conclusionBasis', 'conclusion_basis') || probsRaw?.basis || '');
+  const isSkillEngine = engine.includes('a-share-stock-analyst')
+    || Boolean(probsRaw && typeof probsRaw === 'object' && 'factors' in probsRaw)
+    || Boolean(htmlUrl.includes('/skill-reports/'));
+  if (!isSkillEngine) return null;
 
   const hold = Number(probsRaw?.hold ?? NaN);
   const buy = Number(probsRaw?.buy ?? NaN);
@@ -53,7 +78,7 @@ export const SkillEngineStrip: React.FC<SkillEngineStripProps> = ({ details }) =
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            {typeof htmlUrl === 'string' && htmlUrl ? (
+            {htmlUrl ? (
               <a
                 href={htmlUrl}
                 target="_blank"
@@ -63,7 +88,7 @@ export const SkillEngineStrip: React.FC<SkillEngineStripProps> = ({ details }) =
                 打开五图 HTML 研报 ↗
               </a>
             ) : null}
-            {typeof answerUrl === 'string' && answerUrl ? (
+            {answerUrl ? (
               <a
                 href={answerUrl}
                 target="_blank"

@@ -24,7 +24,7 @@ class SkillReportRequest(BaseModel):
 
 @router.post(
     "/analysis/skill-report",
-    summary="确定性研报（a-share-stock-analyst v2.7.0）",
+    summary="确定性研报（a-share-stock-analyst v2.8.0）",
     description="返回三态动作概率、结论依据、大盘闸门、关键价位、资金分档、估值财报、三情景、真实质疑与来源时点。",
 )
 def skill_report(payload: SkillReportRequest) -> Dict[str, Any]:
