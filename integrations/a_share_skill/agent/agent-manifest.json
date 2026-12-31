@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "name": "a-share-stock-analyst",
-  "version": "v2.8.2",
+  "version": "v2.8.3",
   "display_name": "A股个股分析与选股独立智能体",
   "role": "research_assistant",
   "description": "面向 A 股公开数据的只读研究智能体：定时间口径、过大盘闸门、三级取数、确定性计算、HTML 研报输出与机械自查；不构成投资建议，不介入交易指令。",

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Deterministic A-share analysis engine bridged from a-share-stock-analyst (v2.8.2).
+"""Deterministic A-share analysis engine bridged from a-share-stock-analyst (v2.8.3).
 
 Design contract (mirrors the skill's hard rules):
   * Never fabricate market data. Any failed upstream is recorded as a data limit
@@ -748,7 +748,7 @@ def analyze_stock(code: str, *, force_refresh: bool = False, phase: Optional[str
         },
         "details": {
             "raw_result": {
-            "engine": "a-share-stock-analyst v2.8.2 (deterministic)",
+            "engine": "a-share-stock-analyst v2.8.3 (deterministic)",
             "generated_at": now,
             "as_of": as_of,
             "html_url": html_url,
@@ -808,7 +808,7 @@ def analyze_stock(code: str, *, force_refresh: bool = False, phase: Optional[str
     result = {
         "stock_code": digits,
         "stock_name": quote["name"],
-        "engine": "a-share-stock-analyst v2.8.2 (deterministic)",
+        "engine": "a-share-stock-analyst v2.8.3 (deterministic)",
         "report": dsa_report_data,
         "skill": skill_report,
         "html_url": html_url,

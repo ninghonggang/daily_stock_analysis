@@ -75,36 +75,40 @@ def _parse_rt(obj, code):
     if not isinstance(obj, dict) or obj.get("ret_code") != 0:
         return None, "quote_rt_data 返回非成功"
     sections = ((obj.get("data") or {}).get("section_list")) or []
-    sec = None
-    for s in sections:
-        if isinstance(s, dict) and s.get("code") == code:
-            sec = s
-            break
-    if sec is None:
+    matched = [s for s in sections if isinstance(s, dict) and s.get("code") == code]
+    if not matched:
         return None, "quote_rt_data 未找到代码 %s" % code
+    # 富途盘中常把上午/下午拆成多个 section，须全部合并按时间去重，不得只取首段
     by_time = {}
-    for p in (sec.get("point_list") or []):
-        if not isinstance(p, dict):
-            continue
-        t = p.get("time")
-        price = _fnum(p.get("cur_price"))
-        if not isinstance(t, int) or price is None:
-            continue
-        row = {
-            "time": t,
-            "hhmm": _hhmm(t),
-            "price": price,
-            "open": _fnum(p.get("open")),
-            "high": _fnum(p.get("high")) if _fnum(p.get("high")) is not None else price,
-            "low": _fnum(p.get("low")) if _fnum(p.get("low")) is not None else price,
-            "volume": _fnum(p.get("volume")) or 0.0,
-            "turnover": _fnum(p.get("turnover")) or 0.0,
-        }
-        by_time[t] = row
+    last_close = None
+    name = ""
+    for sec in matched:
+        if not name:
+            name = sec.get("sc_name") or sec.get("name") or ""
+        if last_close is None:
+            last_close = _fnum(sec.get("last_close"))
+        for p in (sec.get("point_list") or []):
+            if not isinstance(p, dict):
+                continue
+            t = p.get("time")
+            price = _fnum(p.get("cur_price"))
+            if not isinstance(t, int) or price is None:
+                continue
+            row = {
+                "time": t,
+                "hhmm": _hhmm(t),
+                "price": price,
+                "open": _fnum(p.get("open")),
+                "high": _fnum(p.get("high")) if _fnum(p.get("high")) is not None else price,
+                "low": _fnum(p.get("low")) if _fnum(p.get("low")) is not None else price,
+                "volume": _fnum(p.get("volume")) or 0.0,
+                "turnover": _fnum(p.get("turnover")) or 0.0,
+            }
+            by_time[t] = row
     rows = [by_time[k] for k in sorted(by_time)]
     if len(rows) < 20:
         return None, "有效分钟分时不足 20 根（%d）" % len(rows)
-    return {"name": sec.get("sc_name") or sec.get("name") or "", "last_close": _fnum(sec.get("last_close")), "rows": rows}, ""
+    return {"name": name, "last_close": last_close, "rows": rows}, ""
 
 
 def _parse_flow(obj):

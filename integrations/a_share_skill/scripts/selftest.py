@@ -592,6 +592,25 @@ def main():
           rc == 0 and t70.count('<svg class="chart"') == 8
           and "类突 10:29" in t70 and "非同花顺原生信号" in t70, out + err)
 
+    # 71. intraday_signal: merge all matching sections (AM + PM), not just the first
+    sys.path.insert(0, os.path.join(BASE, "scripts"))
+    import intraday_signal as _is
+    _t0 = 1798680600000
+    _am = [{"time": _t0 + 60000 * i, "cur_price": 6.10 + 0.001 * i,
+            "open": 6.10, "high": 6.12, "low": 6.09, "volume": 1000 + i, "turnover": 6100}
+           for i in range(30)]
+    _pm = [{"time": _t0 + 60000 * (210 + i), "cur_price": 6.30 + 0.001 * i,
+            "open": 6.30, "high": 6.32, "low": 6.29, "volume": 2000 + i, "turnover": 12600}
+           for i in range(30)]
+    _rt_multi = {"ret_code": 0, "data": {"section_list": [
+        {"code": "SZ.002065", "sc_name": "东华软件", "last_close": 6.03, "point_list": _am},
+        {"code": "SZ.002065", "sc_name": "东华软件", "last_close": 6.03, "point_list": _pm}]}}
+    _parsed, _err = _is._parse_rt(_rt_multi, "SZ.002065")
+    check("intraday_signal: merge AM and PM sections",
+          _err == "" and _parsed is not None and len(_parsed["rows"]) == 60
+          and _parsed["rows"][-1]["hhmm"] != _parsed["rows"][29]["hhmm"]
+          and _parsed["rows"][-1]["price"] > 6.30, _err or str(len(_parsed["rows"])))
+
     failed = [r for r in results if not r[1]]
     print("\nselftest: %d/%d passed" % (len(results) - len(failed), len(results)))
     sys.exit(1 if failed else 0)

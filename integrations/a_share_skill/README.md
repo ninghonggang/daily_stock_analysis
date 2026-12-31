@@ -1,12 +1,12 @@
 # a-share-stock-analyst
 
-A 股个股分析与选股技能（Agent Skill / 独立研究智能体，v2.8.2）。把"结论前置、动作量化、数据可追溯、条件化操作"的投研方法固化为一个可被任意 AI 代理加载的文件夹：Markdown 方法论 + 纯标准库 Python 脚本 + HTML 可视化研报模板 + 可回归的示例。
+A 股个股分析与选股技能（Agent Skill / 独立研究智能体，v2.8.3）。把"结论前置、动作量化、数据可追溯、条件化操作"的投研方法固化为一个可被任意 AI 代理加载的文件夹：Markdown 方法论 + 纯标准库 Python 脚本 + HTML 可视化研报模板 + 可回归的示例。
 
 - **宿主无关**：不依赖任何特定平台的插件、组件或联网能力；只要宿主能读文件、能跑 `python3`（≥3.8，仅标准库）即可工作。
 - **零第三方依赖**：离线也能跑脚本（输入 CSV/JSON 齐备即可）；HTML 模板用内联 SVG，不依赖 CDN。
 - **模板优先展示**：分析完成后默认生成 `report.html` 可视化研报并预览，对话正文只给要点摘要，不再以纯文字长报告为主（设计规范融合三套 Google AI Studio / Gemini 设计 skill，原文见 `design-refs/`）。
 - **结论前置与动作量化**：首句固定给「持有 X%｜买入 Y%｜卖出 Z%」（合计 100%，由 `scripts/action_prob.py` 按七类因子确定性加权，大盘否决时买入=0），紧跟价位、止损与触发条件；删掉防质疑与模糊措辞，只列有数字支撑的真实质疑。
-- **可验证**：`python3 scripts/selftest.py` 一键回归 68 项；`answer_lint.py` 在交付前对回答做 21 项机械守门（支持中英文回答）。
+- **可验证**：`python3 scripts/selftest.py` 一键回归 71 项；`answer_lint.py` 在交付前对回答做 21 项机械守门（支持中英文回答）。
 - **三级取数**：L1 富途牛牛 MCP → L2 东财/腾讯 → L3 Tushare，逐级降级不跳级（详见 `references/data-sourcing.md` §1）。
 - **不构成投资建议**：仅供研究与学习，详见文末。
 
@@ -75,7 +75,7 @@ a-share-stock-analyst/
 │   ├── answer_lint.py              回复守门 21 项（中英文），含结论前置、防质疑措辞禁用与禁止冒充同花顺积/突，critical 退出码 1
 │   ├── render_report.py            HTML 研报渲染器（JSON → HTML，内置纪律校验）
 │   ├── charts.py                   基础六类 + 盘中可选两类内联 SVG 图（动作概率/近 60 日K线+价位地图/情景赔率/资金流/六维评分/分时异动/分钟资金）
-│   └── selftest.py                 回归自测（64 项）
+│   └── selftest.py                 回归自测（71 项）
 ├── examples/                       示例与测试夹具（合成数据，仅演示格式）
 │   ├── standard-answer.md          合规标准档范例
 │   ├── bad-answer.md               反例（触发多项 critical）
@@ -92,7 +92,7 @@ a-share-stock-analyst/
 ```bash
 cd a-share-stock-analyst
 python3 scripts/selftest.py
-# 预期输出：selftest: 70/70 passed
+# 预期输出：selftest: 71/71 passed
 ```
 
 ### 4.2 让 AI 使用
@@ -164,7 +164,7 @@ zip -r a-share-stock-analyst.zip a-share-stock-analyst -x "*.pyc" -x "*__pycache
 
 1. 解压得到 `a-share-stock-analyst/`，放到宿主的技能目录（见 §2 表）或任意目录；
 2. 让它读 `SKILL.md`（主入口，含完整工作流）；需要细节再按 `SKILL.md` 开头的路由表读 `references/*.md`；
-3. 验证环境：`python3 a-share-stock-analyst/scripts/selftest.py` → 应输出 `selftest: 70/70 passed`；独立智能体模式再跑 `python3 a-share-stock-analyst/scripts/agent_runtime.py preflight` 与 `check-manifest`。
+3. 验证环境：`python3 a-share-stock-analyst/scripts/selftest.py` → 应输出 `selftest: 71/71 passed`；独立智能体模式再跑 `python3 a-share-stock-analyst/scripts/agent_runtime.py preflight` 与 `check-manifest`。
 
 **换宿主的差异**：
 
@@ -177,7 +177,7 @@ zip -r a-share-stock-analyst.zip a-share-stock-analyst -x "*.pyc" -x "*__pycache
 
 **不建议放进包里的东西**：`__pycache__/`、`*.pyc`、`trial-*/`、`dist/`、任何带 `/Users/...` 绝对路径的配置。打包后可用 `unzip -l` 扫一遍确认只剩 SKILL.md / README.md / STRUCTURE.md / agent / evals / references / scripts / templates / examples / design-refs。
 
-### 5.2 独立智能体模式（v2.8.2）
+### 5.2 独立智能体模式（v2.8.3）
 
 把本目录交给任意 AI 代理时，让它先读 `agent/AGENT.md`（宿主无关的运行契约）与 `agent/agent-manifest.json`（能力、权限、错误码、边界），即可按完整状态机独立运行，无需宿主预设流程：
 
@@ -224,6 +224,7 @@ python3 evals/score.py --answer <answer.md>          # 对回答按 golden-set �
 
 ## 8. 版本记录
 
+- **v2.8.3**（2026-12-31 盘中多段分时合并修复）：修复 `intraday_signal._parse_rt()` 仅取首个匹配 section 的缺陷，富途 `quote_rt_data` 上午/下午拆成多个 section 时按时间合并去重，盘中 14:15 分时由 121 根恢复为 197 根；新增 selftest 第 71 项回归，71/71 passed。
 - **v2.8.2**（2026-12-31 图表可读性优化）：重写 `chart_candlestick()`——主图改为近 60 日自适应区间、关键价位去重合并、右侧独立标签栏防重叠错位标注、底部全周期缩略高亮主图区间；新增 `chart_price_ladder()` 关键价位地图（距现价百分比+依据）、`chart_intraday_timeline()` 分时异动标注图、`chart_intraday_flow()` 分钟主力资金图，`render_report.py` 通过 `EXTRA_FIGURES` 按数据自动追加；`selftest.py` 扩至 70/70 passed；同步 `SKILL.md`、`README.md`、`STRUCTURE.md`、`references/report-design.md`、`references/output-templates.md`、`agent/agent-manifest.json`。
 - **v2.8.1**（2026-12-31 盘中异动近似信号）：新增 `scripts/intraday_signal.py`，吃 L1 富途分钟分时与分钟资金分档，确定性计算类积/类突（公开参数、一阶差分、证据等级 C、`affects_action_probs=false`）；`answer_lint.py` 新增 `signal_spoof` critical 禁止冒充同花顺原生积/突，lint 扩至 21 项；`selftest.py` 扩至 68/68 passed；同步 `SKILL.md` 第 17 条硬规则、`agent/`、`references/data-sourcing.md`、`evals/rubric.md`。
 - **v2.8.0**（2026-12-29 输出风格与动作量化升级）：按用户反馈删除防质疑与模糊措辞，要求结论前置、只回应真实质疑、建议按数据量化给出持有/买入/卖出概率。新增 `scripts/action_prob.py`（七类因子确定性加权，最大余数法保证三态合计 100%，大盘否决时强制买入=0 且持有≥45%）；`charts.py` 增 `chart_action_probs()` 第 5 类图；`templates/stock-report.html` 首屏展示三态概率与结论依据、图序改为五类、`REAL_DOUBTS` 取代 `REVERSE_VOICE`；`render_report.py` 把 `action_probs` 列为必填并校验合计 100% 与否决时买入=0；`pipeline.py` 自动计算并写入动作概率；`answer_lint.py` 新增 `conclusion_first`、`action_prob_sum`、`defensive_phrase`、`defensive_phrase(反向声音)` 规则并将 lint 扩至 20 项；`SKILL.md` 增第 16 条硬规则并统一第 9/12 条措辞；同步更新 `references/`、`examples/`、`agent/`、`evals/`（golden-set 扩至 9 条、rubric 增「结论前置与动作量化」一票否决维度）；`selftest.py` 扩至 64/64 passed。
