@@ -35,103 +35,175 @@ def _ma(closes, n):
     return out
 
 
-def chart_candlestick(bars, levels, price):
-    """K-line candles + MA5/20 + support/resistance bands + current price + volume."""
+def _dedupe_levels(levels, price, max_items=6, merge_gap=0.03):
+    """Merge near-identical price levels and keep the ones closest to current price."""
+    items = []
+    for lv in (levels or []):
+        p = first_num(lv.get("price"))
+        if p is None:
+            continue
+        side = lv.get("side") or ("up" if "压力" in str(lv.get("type", "")) else
+                                  "down" if "支撑" in str(lv.get("type", "")) else "neutral")
+        basis = str(lv.get("basis", "") or "")
+        items.append({"price": p, "side": side, "type": str(lv.get("type", "")), "basis": basis})
+    items.sort(key=lambda x: x["price"])
+    merged = []
+    for it in items:
+        if merged and abs(it["price"] - merged[-1]["price"]) <= merge_gap and it["side"] == merged[-1]["side"]:
+            m = merged[-1]
+            # keep the more specific price label, merge bases
+            if len(it["basis"]) > len(m["basis"]):
+                m["price"], m["type"] = it["price"], it["type"]
+            if it["basis"] and it["basis"] not in m["basis"]:
+                m["basis"] = (m["basis"] + " / " + it["basis"]).strip(" /")
+        else:
+            merged.append(dict(it))
+    if price is not None:
+        merged.sort(key=lambda x: abs(x["price"] - float(price)))
+        merged = merged[:max_items]
+        merged.sort(key=lambda x: x["price"])
+    return merged
+
+
+def _layout_labels(items, min_gap=18.0, top=30.0, bottom=300.0):
+    """Push labels apart vertically so they never overlap; return y positions."""
+    ys = []
+    for it in items:
+        y = max(top, min(bottom, it["y"]))
+        if ys and y - ys[-1] < min_gap:
+            y = ys[-1] + min_gap
+        ys.append(y)
+    if ys and ys[-1] > bottom:
+        shift = ys[-1] - bottom
+        ys = [max(top, y - shift) for y in ys]
+    return ys
+
+
+def chart_candlestick(bars, levels, price, window=60):
+    """Readable K-line: recent 60 days main panel + full-history context + price ladder gutter.
+
+    Fixes the dense, overlapping price-band labels of the earlier full-history chart:
+    main panel auto-scales to the recent window, price levels are deduplicated and
+    labels are collision-avoided in a dedicated right gutter.
+    """
     title = "价格走势与关键价位"
     if not bars:
         return _empty(title, "K线数据缺失")
-    left, right, top, bottom = 58, 118, 30, 62
-    vol_h = 42
-    w, h = 900, 380
+    bars_all = list(bars)
+    win = bars_all[-window:] if len(bars_all) > window else bars_all
+    n = len(win)
+    w, h = 900, 430
+    left, right, top, bottom = 62, 192, 34, 92
+    vol_h, ctx_h = 48, 38
     plot_w = w - left - right
-    plot_h = h - top - bottom - vol_h - 12
+    plot_h = h - top - bottom - vol_h - ctx_h - 20
 
-    lows = [float(b.get("low", b.get("close", 0))) for b in bars]
-    highs = [float(b.get("high", b.get("close", 0))) for b in bars]
-    lv_prices = [first_num(lv.get("price")) for lv in (levels or [])]
-    lv_prices = [p for p in lv_prices if p is not None]
-    vals = lows + highs + lv_prices + ([float(price)] if price is not None else [])
+    lows = [float(b.get("low", b.get("close", 0))) for b in win]
+    highs = [float(b.get("high", b.get("close", 0))) for b in win]
+    lv_items = _dedupe_levels(levels, price)
+    vals = lows + highs + [x["price"] for x in lv_items] + ([float(price)] if price is not None else [])
     pmin, pmax = min(vals), max(vals)
-    pad = (pmax - pmin) * 0.06 or 1.0
+    pad = (pmax - pmin) * 0.08 or 0.5
     pmin, pmax = pmin - pad, pmax + pad
 
     def y_of(p):
         return top + (pmax - p) / (pmax - pmin) * plot_h
 
     out = ['<svg class="chart" viewBox="0 0 %d %d" role="img" xmlns="http://www.w3.org/2000/svg">' % (w, h),
-           '<title>%s</title><desc>红涨绿跌K线、均线与压力支撑价位带</desc>' % E(title)]
-    # horizontal grid + price axis
+           '<title>%s</title><desc>近 %d 日红涨绿跌K线、MA5/MA20、关键价位与成交量，底部为全周期位置缩略</desc>' % (E(title), n)]
+    out.append('<text x="%d" y="16" fill="var(--color-muted-foreground)" font-size="12">近 %d 日主图（%s 至 %s）· 右栏为关键价位</text>'
+               % (left, n, E(str(win[0].get("date", ""))), E(str(win[-1].get("date", "")))))
+
+    # grid + price axis
     for i in range(5):
         p = pmin + (pmax - pmin) * i / 4.0
         y = y_of(p)
-        out.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="var(--color-border)" stroke-width="0.5"/>'
+        out.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="var(--color-border)" stroke-width="0.7"/>'
                    % (left, y, w - right, y))
         out.append('<text x="%d" y="%.1f" text-anchor="end" fill="var(--color-muted-foreground)" font-size="11" class="num">%.2f</text>'
                    % (left - 8, y + 4, p))
 
-    # price bands (support/resistance)
-    seen = set()
-    for lv in (levels or []):
-        p = first_num(lv.get("price"))
-        if p is None or round(p, 2) in seen:
-            continue
-        seen.add(round(p, 2))
-        side = lv.get("side") or ("up" if "压力" in str(lv.get("type", "")) else
-                                  "down" if "支撑" in str(lv.get("type", "")) else "neutral")
-        c = {"up": "var(--up)", "down": "var(--down)", "neutral": "var(--color-accent)"}.get(side, "var(--color-accent)")
-        y = y_of(p)
-        out.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="%s" stroke-width="1.2" stroke-dasharray="5 4" fill="none"/>'
-                   % (left, y, w - right, y, c))
-        out.append('<text x="%d" y="%.1f" fill="%s" font-size="12" font-weight="600">%s</text>'
-                   % (w - right + 8, y + 4, c, E(str(lv.get("type", "")) + " " + str(lv.get("price", "")))))
-
-    n = len(bars)
     step = plot_w / n
-    bw = min(14.0, max(3.0, step * 0.62))
-    vols = [float(b.get("volume", 0) or 0) for b in bars]
+    bw = min(13.0, max(4.0, step * 0.60))
+    vols = [float(b.get("volume", 0) or 0) for b in win]
     vmax = max(vols) or 1.0
-    vol_base = h - bottom + 6
+    vol_base = top + plot_h + vol_h + 6
 
     # candles + volume
-    for i, b in enumerate(bars):
+    for i, b in enumerate(win):
         x = left + (i + 0.5) * step
         o = float(b.get("open", b.get("close", 0)))
         c = float(b.get("close", 0))
         hi = float(b.get("high", max(o, c)))
         lo = float(b.get("low", min(o, c)))
         col = "var(--up)" if c >= o else "var(--down)"
-        out.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="1.2"/>'
+        out.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="1.4"/>'
                    % (x, y_of(hi), x, y_of(lo), col))
         y1, y2 = y_of(max(o, c)), y_of(min(o, c))
         out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" rx="1"/>'
-                   % (x - bw / 2, y1, bw, max(1.5, y2 - y1), col))
+                   % (x - bw / 2, y1, bw, max(1.8, y2 - y1), col))
         vh = vols[i] / vmax * vol_h
         out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" fill-opacity="0.45"/>'
                    % (x - bw / 2, vol_base - vh, bw, max(1.0, vh), col))
-        # sparse date labels
-        if i == 0 or i == n - 1 or (n > 8 and i % max(1, n // 5) == 0):
-            out.append('<text x="%.1f" y="%d" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">%s</text>'
-                       % (x, h - 14, E(str(b.get("date", ""))[-5:])))
 
-    # MA5 / MA20 lines
-    closes = [float(b.get("close", 0)) for b in bars]
+    # MA5 / MA20 on recent window
+    closes = [float(b.get("close", 0)) for b in win]
     for period, col in ((5, "var(--color-primary)"), (20, "var(--color-accent)")):
         if n >= period:
             ma = _ma(closes, period)
             pts = " ".join("%.1f,%.1f" % (left + (i + 0.5) * step, y_of(v))
                            for i, v in enumerate(ma) if v is not None)
-            out.append('<polyline points="%s" fill="none" stroke="%s" stroke-width="1.5" opacity="0.9"/>' % (pts, col))
+            out.append('<polyline points="%s" fill="none" stroke="%s" stroke-width="1.6" opacity="0.9"/>' % (pts, col))
 
-    # current price line
+    # sparse date labels aligned to main window
+    for i in sorted({0, n // 4, n // 2, 3 * n // 4, n - 1}):
+        x = left + (i + 0.5) * step
+        out.append('<text x="%.1f" y="%.1f" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">%s</text>'
+                   % (x, vol_base + 16, E(str(win[i].get("date", ""))[-5:])))
+
+    # current price line + collision-avoided right gutter labels
+    label_items = []
+    for lv in lv_items:
+        c = {"up": "var(--up)", "down": "var(--down)", "neutral": "var(--color-accent)"}.get(lv["side"], "var(--color-accent)")
+        out.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="%s" stroke-width="1.2" stroke-dasharray="5 4" fill="none"/>'
+                   % (left, y_of(lv["price"]), w - right, y_of(lv["price"]), c))
+        label_items.append({"y": y_of(lv["price"]), "text": "%s %.3f" % (lv["type"] or ("压力" if lv["side"] == "up" else "支撑"), lv["price"]),
+                            "color": c, "anchor_y": y_of(lv["price"]), "weight": "600"})
     if price is not None:
         y = y_of(float(price))
-        out.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="var(--color-foreground)" stroke-width="1.6"/>'
+        out.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="var(--color-foreground)" stroke-width="1.8"/>'
                    % (left, y, w - right, y))
-        out.append('<text x="%d" y="%.1f" fill="var(--color-foreground)" font-size="12" font-weight="600" class="num">现价 %.2f</text>'
-                   % (w - right + 8, y + 4, float(price)))
+        label_items.append({"y": y, "text": "现价 %.2f" % float(price), "color": "var(--color-foreground)",
+                            "anchor_y": y, "weight": "700"})
+    label_items.sort(key=lambda x: x["y"])
+    ys = _layout_labels(label_items, min_gap=18.0, top=top + 4, bottom=top + plot_h + vol_h - 4)
+    for it, ly in zip(label_items, ys):
+        ax = w - right
+        out.append('<polyline points="%.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="none" stroke="%s" stroke-width="0.9" opacity="0.7"/>'
+                   % (ax, it["anchor_y"], ax + 7, it["anchor_y"], ax + 14, ly, it["color"]))
+        out.append('<text x="%.1f" y="%.1f" fill="%s" font-size="12" font-weight="%s" class="num">%s</text>'
+                   % (ax + 18, ly + 4, it["color"], it["weight"], E(it["text"])))
 
-    out.append('<text x="%d" y="%d" fill="var(--color-muted-foreground)" font-size="11">红涨 / 绿跌 · 蓝线 MA5 · 橙线 MA20 · 下方为成交量</text>'
-               % (left, h - 2))
+    # full-history context strip (bottom): close line + highlighted recent window
+    ctx_top = h - ctx_h - 10
+    ctx_h_plot = ctx_h - 14
+    all_closes = [float(b.get("close", 0)) for b in bars_all]
+    cmin, cmax = min(all_closes), max(all_closes)
+    span = (cmax - cmin) or 1.0
+    def ctx_x(i):
+        return left + i / max(1, len(bars_all) - 1) * plot_w
+    def ctx_y(v):
+        return ctx_top + (cmax - v) / span * ctx_h_plot
+    out.append('<text x="%d" y="%d" fill="var(--color-muted-foreground)" font-size="11">全周期 %d 日位置（%s 起）</text>'
+               % (left, ctx_top - 4, len(bars_all), E(str(bars_all[0].get("date", "")))))
+    x0 = ctx_x(len(bars_all) - n)
+    out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="var(--color-primary)" fill-opacity="0.10" '
+               'stroke="var(--color-primary)" stroke-width="0.8" rx="2"/>'
+               % (x0, ctx_top, plot_w - (x0 - left), ctx_h_plot + 6))
+    pts = " ".join("%.1f,%.1f" % (ctx_x(i), ctx_y(v)) for i, v in enumerate(all_closes))
+    out.append('<polyline points="%s" fill="none" stroke="var(--color-muted-foreground)" stroke-width="1.1" opacity="0.85"/>' % pts)
+    out.append('<text x="%d" y="%d" fill="var(--color-muted-foreground)" font-size="11">红涨 / 绿跌 · 蓝线 MA5 · 橙线 MA20 · 高亮框为上方主图区间</text>'
+               % (left, h - 4))
     out.append("</svg>")
     return "\n".join(out)
 
@@ -336,5 +408,196 @@ def chart_action_probs(ap):
                    % (left + 610, y, sl))
     out.append('<text x="%d" y="%d" fill="var(--color-muted-foreground)" font-size="11">因子加权得分（当日数据可复算）</text>'
                % (left, h - 6))
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def chart_price_ladder(levels, price, trade):
+    """Key price ladder: each level with basis and distance from current price."""
+    title = "关键价位地图"
+    items = _dedupe_levels(levels, price, max_items=8, merge_gap=0.025)
+    if not items and price is None:
+        return _empty(title, "价位数据缺失")
+    # inject trade stop / target if present and not already listed
+    trade = trade or {}
+    extra = []
+    for key, label in (("stop", "止损/失效位"), ("target", "目标位")):
+        v = first_num(trade.get(key))
+        if v is not None and all(abs(v - x["price"]) > 0.025 for x in items):
+            extra.append({"price": v, "side": "down" if key == "stop" else "up", "type": label, "basis": "规则设定"})
+    items = sorted(items + extra, key=lambda x: x["price"], reverse=True)
+    w, row_h = 900, 38
+    h = 56 + len(items) * row_h + 26
+    out = ['<svg class="chart" viewBox="0 0 %d %d" role="img" xmlns="http://www.w3.org/2000/svg">' % (w, h),
+           '<title>%s</title><desc>按价格从高到低排列的压力/现价/支撑价位与距现价百分比</desc>' % E(title)]
+    out.append('<text x="20" y="18" fill="var(--color-muted-foreground)" font-size="12">按价格排列 · 距现价百分比与依据并列标注</text>')
+    p0 = float(price) if price is not None else (items[0]["price"] if items else 1.0)
+    for i, it in enumerate(items):
+        y = 42 + i * row_h
+        c = {"up": "var(--up)", "down": "var(--down)", "neutral": "var(--color-accent)"}.get(it["side"], "var(--color-accent)")
+        dist = (it["price"] / p0 - 1) * 100 if p0 else 0.0
+        out.append('<rect x="20" y="%d" width="860" height="32" rx="4" fill="var(--color-muted)" fill-opacity="0.55"/>' % y)
+        out.append('<rect x="20" y="%d" width="4" height="32" rx="2" fill="%s"/>' % (y, c))
+        out.append('<text x="34" y="%d" fill="%s" font-size="13" font-weight="600">%s</text>'
+                   % (y + 21, c, E(it["type"] or ("压力" if it["side"] == "up" else "支撑"))))
+        out.append('<text x="190" y="%d" fill="var(--color-foreground)" font-size="14" font-weight="600" class="num">%.3f</text>'
+                   % (y + 21, it["price"]))
+        out.append('<text x="290" y="%d" fill="%s" font-size="12" class="num">%+.2f%%</text>'
+                   % (y + 21, c, dist))
+        out.append('<text x="380" y="%d" fill="var(--color-muted-foreground)" font-size="12">%s</text>'
+                   % (y + 21, E(it["basis"][:56] if it["basis"] else "—")))
+    out.append('<text x="20" y="%d" fill="var(--color-muted-foreground)" font-size="11">现价 %.2f 元 · 红为压力/目标，绿为支撑/止损，蓝为现价参照</text>'
+               % (h - 8, p0))
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def chart_intraday_timeline(points, signal, prev_close=None):
+    """Minute intraday price + VWAP avg + volume, with v2.8.1 signal markers."""
+    title = "分时走势与盘中异动标注"
+    pts = [p for p in (points or []) if p.get("price") is not None]
+    if not pts:
+        return _empty(title, "分钟分时数据缺失")
+    w, h = 900, 320
+    left, right, top, bottom = 62, 96, 34, 52
+    vol_h = 48
+    plot_w = w - left - right
+    plot_h = h - top - bottom - vol_h - 18
+    prices = [float(p["price"]) for p in pts]
+    avgs = [float(p["avg"]) for p in pts if p.get("avg") is not None]
+    pc = float(prev_close) if prev_close is not None else prices[0]
+    all_v = prices + avgs + [pc]
+    pmin, pmax = min(all_v), max(all_v)
+    pad = (pmax - pmin) * 0.08 or 0.05
+    pmin, pmax = pmin - pad, pmax + pad
+    n = len(pts)
+    step = plot_w / max(1, n - 1)
+
+    def x_of(i):
+        return left + (i if n > 1 else 0.5) * step
+    def y_of(v):
+        return top + (pmax - v) / (pmax - pmin) * plot_h
+
+    out = ['<svg class="chart" viewBox="0 0 %d %d" role="img" xmlns="http://www.w3.org/2000/svg">' % (w, h),
+           '<title>%s</title><desc>分钟分时价格、均价线、成交量与盘中类积/类突触发点</desc>' % E(title)]
+    for i in range(5):
+        p = pmin + (pmax - pmin) * i / 4.0
+        y = y_of(p)
+        col = "var(--color-muted-foreground)" if abs(p - pc) < (pmax - pmin) / 9 else "var(--color-border)"
+        out.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="%s" stroke-width="0.7" stroke-dasharray="%s"/>'
+                   % (left, y, w - right, y, col, "" if abs(p - pc) < (pmax - pmin) / 9 else "4 3"))
+        out.append('<text x="%d" y="%.1f" text-anchor="end" fill="var(--color-muted-foreground)" font-size="11" class="num">%.2f</text>'
+                   % (left - 8, y + 4, p))
+    # previous close reference
+    ypc = y_of(pc)
+    out.append('<text x="%d" y="%.1f" fill="var(--color-muted-foreground)" font-size="11">昨收 %.2f</text>'
+               % (w - right + 8, ypc + 4, pc))
+    # volume bars
+    vols = [float(p.get("volume", 0) or 0) for p in pts]
+    vmax = max(vols) or 1.0
+    vol_base = top + plot_h + vol_h + 4
+    for i, p in enumerate(pts):
+        x = x_of(i)
+        col = "var(--up)" if float(p["price"]) >= (float(pts[i - 1]["price"]) if i else pc) else "var(--down)"
+        vh = vols[i] / vmax * vol_h
+        out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" fill-opacity="0.45"/>'
+                   % (x - 1.6, vol_base - vh, 3.2, max(0.8, vh), col))
+    # avg line + price line
+    if avgs:
+        avg_pts = " ".join("%.1f,%.1f" % (x_of(i), y_of(float(p["avg"])))
+                           for i, p in enumerate(pts) if p.get("avg") is not None)
+        out.append('<polyline points="%s" fill="none" stroke="var(--color-accent)" stroke-width="1.4" opacity="0.85"/>' % avg_pts)
+    p_pts = " ".join("%.1f,%.1f" % (x_of(i), y_of(float(p["price"]))) for i, p in enumerate(pts))
+    out.append('<polyline points="%s" fill="none" stroke="var(--color-primary)" stroke-width="1.8"/>' % p_pts)
+    # signal markers (C-level, non-native)
+    sig = signal or {}
+    markers = []
+    for key, lab, col in (("ji_like", "类积", "var(--down)"), ("tu_like", "类突", "var(--up)")):
+        s = sig.get(key) or {}
+        if s.get("triggered") and isinstance(s.get("latest"), dict):
+            tm = str(s["latest"].get("time", ""))
+            idx = next((i for i, p in enumerate(pts) if str(p.get("time")) == tm), None)
+            if idx is not None and s["latest"].get("price") is not None:
+                markers.append((idx, float(s["latest"]["price"]), lab, col, s["latest"]))
+    marker_ys = []
+    for idx, pv, lab, col, detail in markers:
+        x, y = x_of(idx), y_of(pv)
+        out.append('<circle cx="%.1f" cy="%.1f" r="5" fill="%s" stroke="var(--color-card)" stroke-width="1.5"/>' % (x, y, col))
+        my = max(top + 10, min(top + plot_h - 10, y - 18 - len(marker_ys) * 16))
+        out.append('<text x="%.1f" y="%.1f" text-anchor="middle" fill="%s" font-size="12" font-weight="700">%s %s</text>'
+                   % (x, my, col, lab, str(detail.get("time", ""))))
+        marker_ys.append(my)
+    # x labels
+    for i in sorted({0, n // 4, n // 2, 3 * n // 4, n - 1}):
+        out.append('<text x="%.1f" y="%.1f" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">%s</text>'
+                   % (x_of(i), vol_base + 16, E(str(pts[i].get("time", "")))))
+    out.append('<text x="%d" y="%d" fill="var(--color-muted-foreground)" font-size="11">蓝线分时 · 橙线均价 · 红点类突 / 绿点类积为自研近似口径，非同花顺原生信号，证据等级 C</text>'
+               % (left, h - 4))
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def chart_intraday_flow(points, signal):
+    """Minute main capital cumulative net curve + per-minute delta bars."""
+    title = "分钟主力资金净额"
+    pts = [p for p in (points or []) if p.get("main_cum") is not None]
+    if not pts:
+        return _empty(title, "分钟资金数据缺失")
+    w, h = 900, 250
+    left, right, top, bottom = 62, 92, 34, 42
+    plot_w = w - left - right
+    plot_h = h - top - bottom
+    cum = [float(p["main_cum"]) / 1e8 for p in pts]
+    deltas = [float(p.get("main_delta") or 0) / 1e8 for p in pts]
+    cmax = max(cum + [0.0])
+    cmin = min(cum + [0.0])
+    pad = (cmax - cmin) * 0.10 or 0.1
+    cmin, cmax = cmin - pad, cmax + pad
+    dmax = max(abs(d) for d in deltas) or 0.1
+    zero = top + (cmax / (cmax - cmin)) * plot_h
+    n = len(pts)
+    step = plot_w / max(1, n - 1)
+    def x_of(i):
+        return left + (i if n > 1 else 0.5) * step
+    def y_of(v):
+        return top + (cmax - v) / (cmax - cmin) * plot_h
+
+    out = ['<svg class="chart" viewBox="0 0 %d %d" role="img" xmlns="http://www.w3.org/2000/svg">' % (w, h),
+           '<title>%s</title><desc>分钟主力累计净额曲线（亿元）与每分钟净增量柱（红进绿出）</desc>' % E(title)]
+    for i in range(5):
+        v = cmin + (cmax - cmin) * i / 4.0
+        y = y_of(v)
+        out.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="var(--color-border)" stroke-width="0.7"/>'
+                   % (left, y, w - right, y))
+        out.append('<text x="%d" y="%.1f" text-anchor="end" fill="var(--color-muted-foreground)" font-size="11" class="num">%+.2f</text>'
+                   % (left - 8, y + 4, v))
+    for i, d in enumerate(deltas):
+        x = x_of(i)
+        bh = abs(d) / dmax * (plot_h * 0.28)
+        col = "var(--up)" if d >= 0 else "var(--down)"
+        out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" fill-opacity="0.35"/>'
+                   % (x - 1.4, zero - bh if d >= 0 else zero, 2.8, max(0.6, bh), col))
+    line = " ".join("%.1f,%.1f" % (x_of(i), y_of(v)) for i, v in enumerate(cum))
+    out.append('<polyline points="%s" fill="none" stroke="var(--color-primary)" stroke-width="2"/>' % line)
+    out.append('<circle cx="%.1f" cy="%.1f" r="4" fill="var(--color-primary)"/>' % (x_of(n - 1), y_of(cum[-1])))
+    out.append('<text x="%d" y="%.1f" fill="var(--color-primary)" font-size="12" font-weight="700" class="num">累计 %+.2f 亿</text>'
+               % (w - right + 8, y_of(cum[-1]) + 4, cum[-1]))
+    sig = signal or {}
+    for key, lab, col in (("ji_like", "类积", "var(--down)"), ("tu_like", "类突", "var(--up)")):
+        s = sig.get(key) or {}
+        if s.get("triggered") and isinstance(s.get("latest"), dict):
+            tm = str(s["latest"].get("time", ""))
+            idx = next((i for i, p in enumerate(pts) if str(p.get("time")) == tm), None)
+            if idx is not None:
+                x = x_of(idx)
+                out.append('<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="%s" stroke-width="1" stroke-dasharray="3 3"/>'
+                           % (x, top, x, top + plot_h, col))
+                out.append('<text x="%.1f" y="%d" text-anchor="middle" fill="%s" font-size="11" font-weight="600">%s %s</text>'
+                           % (x, top - 6, col, lab, tm))
+    for i in sorted({0, n // 4, n // 2, 3 * n // 4, n - 1}):
+        out.append('<text x="%.1f" y="%d" text-anchor="middle" fill="var(--color-muted-foreground)" font-size="11">%s</text>'
+                   % (x_of(i), h - 12, E(str(pts[i].get("time", "")))))
+    out.append('<text x="%d" y="%d" fill="var(--color-muted-foreground)" font-size="11">蓝线累计净额（亿元）· 浅色柱为分钟净增量（红进绿出）· 富途分档口径</text>'
+               % (left, h - 1))
     out.append("</svg>")
     return "\n".join(out)

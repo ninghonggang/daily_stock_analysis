@@ -1,5 +1,9 @@
 # 取数、来源与口径
 
+## 同花顺积/突与盘中近似信号（v2.8.1）
+
+同花顺「积」「突」为 Level-2 付费客户端自研指标，官方仅公开条件描述、未公开阈值与公式，公开接口不提供该字段（`d.10jqka.com.cn` 返回 403/forbidden）。宿主只有富途连接器时，可用 L1 `quote_rt_data`（分钟 OHLCV）+ `quote_capital_flow`（分钟资金分档累计净额）经 `scripts/intraday_signal.py` 做可复算的类积/类突检测；分钟主力净增量由 `big_in_flow + super_in_flow` 一阶差分得到。输出证据等级 C、盘中未收盘标记与 `affects_action_probs=false`，禁止表述为「同花顺积/突」。
+
 ## 一、三级取数路由（逐级降级，不跳级）
 
 | 级别 | 数据源 | 覆盖 | 何时用 |

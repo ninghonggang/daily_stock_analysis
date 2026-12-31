@@ -262,7 +262,7 @@ def main():
         os.remove(tmp_html)
     check("report: sample renders html", rc == 0 and '"pass": true' in out
           and "免责声明：以上内容基于公开数据和量化分析" in html_text
-          and html_text.count('<svg class="chart"') == 5 and "{{" not in html_text, out + err)
+          and html_text.count('<svg class="chart"') == 6 and "{{" not in html_text, out + err)
 
     def _report_mutate(fn):
         with open(sample_json, encoding="utf-8") as fp:
@@ -509,6 +509,88 @@ def main():
     check("lint: defensive phrase flagged", rc == 0 and "defensive_phrase" in out, out + err)
     rc, out, err = run("answer_lint.py", ["--text", MIXED_ANSWER.replace("持有 59%｜买入 19%｜卖出 22%。", "")])
     check("lint: conclusion-first missing is critical", rc == 1 and "conclusion_first" in out, out + err)
+
+    # 62. intraday_signal: synthetic minute data triggers both ji_like and tu_like
+    import datetime as _dt
+    tz8 = _dt.timezone(_dt.timedelta(hours=8))
+    base_ms = int(_dt.datetime(2026, 12, 31, 9, 30, tzinfo=tz8).timestamp() * 1000)
+    pts, fl = [], []
+    for i in range(50):
+        t = base_ms + i * 60000
+        px = 10.0 + 0.01 * ((i % 3) - 1) if i < 35 else 10.10 + 0.01 * (i - 35)
+        vol = 100000 if i < 35 else (300000 if i == 35 else 120000)
+        pts.append({"time": t, "cur_price": px, "open": px, "high": px + 0.005,
+                    "low": px - 0.005, "volume": vol, "turnover": px * vol})
+        fl.append({"capital_flow_item_time": t, "big_in_flow": (i + 1) * 100000,
+                   "super_in_flow": 0, "in_flow": (i + 1) * 150000,
+                   "mid_in_flow": 0, "sml_in_flow": 0})
+    rt_syn = {"ret_code": 0, "data": {"section_list": [
+        {"code": "SZ.000001", "name": "Test", "last_close": 10.0, "point_list": pts}]}}
+    fl_syn = {"ret_code": 0, "data": {"flow_list": fl}}
+    p_rt = os.path.join(EXAMPLES, "_tmp_rt.json")
+    p_fl = os.path.join(EXAMPLES, "_tmp_flow.json")
+    json.dump(rt_syn, open(p_rt, "w", encoding="utf-8"))
+    json.dump(fl_syn, open(p_fl, "w", encoding="utf-8"))
+    p_sig = os.path.join(EXAMPLES, "_tmp_signal.json")
+    rc, out, err = run("intraday_signal.py", ["--rt", p_rt, "--flow", p_fl,
+                                              "--code", "SZ.000001", "--out", p_sig])
+    v62 = json.load(open(p_sig, encoding="utf-8")) if os.path.isfile(p_sig) else {}
+    if os.path.isfile(p_sig):
+        os.remove(p_sig)
+    check("intraday_signal: ji_like and tu_like detected on synthetic data",
+          rc == 0 and v62.get("ok") and v62["data"]["ji_like"]["triggered"]
+          and v62["data"]["tu_like"]["triggered"]
+          and v62["data"]["evidence_level"] == "C"
+          and v62["data"]["affects_action_probs"] is False, out + err)
+    p_bad = os.path.join(EXAMPLES, "_tmp_missing_rt.json")
+    json.dump({"ret_code": -1}, open(p_bad, "w", encoding="utf-8"))
+    rc_b, out_b, err_b = run("intraday_signal.py", ["--rt", p_bad, "--flow", p_fl, "--code", "SZ.000001"])
+    for f in (p_rt, p_fl, p_bad):
+        if os.path.exists(f):
+            os.remove(f)
+    check("intraday_signal: failure closes with INVALID_ARGUMENT",
+          rc_b == 2 and "INVALID_ARGUMENT" in out_b, out_b + err_b)
+
+    # 63. lint: signal spoof blocked, non-spoof attribution allowed
+    rc, out, err = run("answer_lint.py", ["--text", MIXED_ANSWER.replace(
+        "止损 12.41", "同花顺发出积信号，止损 12.41")])
+    check("lint: signal spoof flagged", rc == 1 and "signal_spoof" in out, out + err)
+    rc, out, err = run("answer_lint.py", ["--text", MIXED_ANSWER.replace(
+        "止损 12.41", "自研类积近似信号，非同花顺原生积/突信号，止损 12.41")])
+    check("lint: non-spoof attribution allowed", rc == 0 and "signal_spoof" not in out, out + err)
+
+
+    # 69. charts: readable candlestick uses recent window, deduped levels and context strip
+    sys.path.insert(0, os.path.join(BASE, "scripts"))
+    import charts as _ch
+    _bars = [{"date": "2026-10-%02d" % (1 + i % 28), "open": 6.0, "high": 6.3,
+              "low": 5.9, "close": 6.1 + (i % 5) * 0.03, "volume": 1000 + i * 10}
+             for i in range(100)]
+    _levels = [{"type": "压力", "price": "6.453", "side": "up", "basis": "MA20"},
+               {"type": "压力", "price": "6.453", "side": "up", "basis": "MA20"},
+               {"type": "支撑", "price": "6.086", "side": "down", "basis": "MA5"}]
+    _svg = _ch.chart_candlestick(_bars, _levels, 6.33, window=60)
+    check("charts: candlestick readable window and deduped labels",
+          "近 60 日主图" in _svg and "全周期 100 日位置" in _svg
+          and _svg.count("压力 6.453") == 1 and "现价 6.33" in _svg, _svg[:200])
+
+    # 70. report: intraday timeline/flow add 2 charts with signal markers
+    tmp70 = _report_mutate(lambda d: d.update(
+        intraday_timeline=[{"time": "09:30", "price": 6.07, "avg": 6.07, "volume": 127100},
+                           {"time": "10:29", "price": 6.30, "avg": 6.2, "volume": 1286700}],
+        intraday_flow=[{"time": "09:30", "main_cum": 0.0, "main_delta": 0.0},
+                       {"time": "10:29", "main_cum": 23070000.0, "main_delta": 23070000.0}],
+        intraday_signal={"tu_like": {"triggered": True,
+                                     "latest": {"time": "10:29", "price": 6.30}}}))
+    h70 = os.path.join(EXAMPLES, "_tmp_intraday.html")
+    rc, out, err = run("render_report.py", ["--data", tmp70, "--out", h70])
+    t70 = open(h70, encoding="utf-8").read() if os.path.isfile(h70) else ""
+    for f in (tmp70, h70):
+        if os.path.exists(f):
+            os.remove(f)
+    check("report: intraday charts with signal markers",
+          rc == 0 and t70.count('<svg class="chart"') == 8
+          and "类突 10:29" in t70 and "非同花顺原生信号" in t70, out + err)
 
     failed = [r for r in results if not r[1]]
     print("\nselftest: %d/%d passed" % (len(results) - len(failed), len(results)))

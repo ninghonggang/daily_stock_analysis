@@ -78,7 +78,7 @@ python3 scripts/answer_lint.py --file answer.md --depth quick   # 快评档：�
 python3 scripts/render_report.py --data report_data.json --out report.html
 ```
 
-- **数据契约**：以 `examples/sample_report_data.json` 为准，必填字段见 `scripts/render_report.py` 的 `REQUIRED`（含 `action_probs`）；五类图数据字段 `action_probs` / `bars` / `levels` / `scenarios` / `trade` / `fund_flow` / `fund_summary` / `scores`（缺失则对应图显示"当前数据源未覆盖"降级占位，不编造）；动作概率与三情景概率均合计 100%，大盘否决时 `action_probs.buy=0`，`sources` 至少 1 条，盘中 `as_of` 须含"未收盘"。免责声明由渲染器强制注入原文，不接受覆盖。
+- **数据契约**：以 `examples/sample_report_data.json` 为准，必填字段见 `scripts/render_report.py` 的 `REQUIRED`（含 `action_probs`）；基础六类图数据字段 `action_probs` / `bars` / `levels` / `scenarios` / `trade` / `fund_flow` / `fund_summary` / `scores`，盘中可选 `prev_close` / `intraday_timeline` / `intraday_flow` / `intraday_signal`（缺失则对应图显示"当前数据源未覆盖"降级占位，不编造）；动作概率与三情景概率均合计 100%，大盘否决时 `action_probs.buy=0`，`sources` 至少 1 条，盘中 `as_of` 须含"未收盘"。免责声明由渲染器强制注入原文，不接受覆盖。
 - **视觉纪律**：**结论前置、图主导、文字极简**——首屏先给动作、三态概率与结论依据，再以五类分析图（① 动作概率与量化依据、② K 线+价位带+成交量、③ 三情景概率+赔率尺、④ 主力资金净额柱、⑤ 六维强弱评分条，见 `report-design.md` 第四节）为主，每图仅配一句 `figcaption` 读数；浅底深字研报风、A 股红涨绿跌（不靠颜色单独传意）、≤2 字体家族、≤3–4 正文字号、无装饰徽章/eyebrow/假 LIVE 点/嵌套卡片、算图分离、桌面与 390px 移动端无页面级溢出。
 - **对话正文**：只写 2–3 句要点摘要 + 报告文件路径，不重复模板中的完整内容。
 - **降级**：用户明确要文字、或宿主无法落地/预览 HTML 文件时，回到本文第一、二节的 Markdown 结构；两种路径都需过 `answer_lint.py` 20 项守门。

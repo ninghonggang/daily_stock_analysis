@@ -58,7 +58,8 @@
 2. 用 `curl` 落盘 L2 原始数据（腾讯日线 `web.ifzq.gtimg.cn`、腾讯快照 `qt.gtimg.cn`、东财 `push2his/fflow/daykline`），GBK 快照需转 UTF-8。
 3. `python3 scripts/pipeline.py tencent --code <6位代码> --day <day.json> --snap <snap.txt> [--fflow <fflow.json> | --ulist <ulist.json>] --out-dir <out>`。
 4. 东财 fflow 被限流时改用 `--ulist`（f62 主力净额 = f66 超大单 + f72 大单，仅当日快照，日期由日线末根补），并在 `data_limits` 中写明"仅当日快照"。
-5. 运行 `action_prob.py --report report_data.json --write`、`render_report.py`、`verify-report` 与 `answer_lint.py`，保存 RunCard，交付 HTML 研报与要点摘要；首句固定为「持有 X%｜买入 Y%｜卖出 Z%」。
+5. 盘中需要异动复核时，另跑 `intraday_signal.py --rt rt.json --flow flow.json --code <code>`，仅作 C 级提示并标注「非同花顺原生积/突」，不改三态概率；
+5b. 运行 `action_prob.py --report report_data.json --write`、`render_report.py`、`verify-report` 与 `answer_lint.py`，保存 RunCard，交付 HTML 研报与要点摘要；首句固定为「持有 X%｜买入 Y%｜卖出 Z%」。
 
 ## 6. 评测与持续改进
 

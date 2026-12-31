@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Deterministic A-share analysis engine bridged from a-share-stock-analyst (v2.8.0).
+"""Deterministic A-share analysis engine bridged from a-share-stock-analyst (v2.8.2).
 
 Design contract (mirrors the skill's hard rules):
   * Never fabricate market data. Any failed upstream is recorded as a data limit
@@ -748,7 +748,7 @@ def analyze_stock(code: str, *, force_refresh: bool = False, phase: Optional[str
         },
         "details": {
             "raw_result": {
-            "engine": "a-share-stock-analyst v2.8.0 (deterministic)",
+            "engine": "a-share-stock-analyst v2.8.2 (deterministic)",
             "generated_at": now,
             "as_of": as_of,
             "html_url": html_url,
@@ -763,6 +763,7 @@ def analyze_stock(code: str, *, force_refresh: bool = False, phase: Optional[str
             "guardrail_reason": guardrail,
             "data_limits": data_limit_text,
             "sources": src,
+            "intraday_signal_capability": "scripts/intraday_signal.py 提供可复算类积/类突近似信号（证据等级 C，非同花顺原生积/突，不改三态概率）；本引擎当前未接入分钟分时/分钟资金分档输入",
             "disclaimer": DISCLAIMER,
             },
         },
@@ -807,7 +808,7 @@ def analyze_stock(code: str, *, force_refresh: bool = False, phase: Optional[str
     result = {
         "stock_code": digits,
         "stock_name": quote["name"],
-        "engine": "a-share-stock-analyst v2.8.0 (deterministic)",
+        "engine": "a-share-stock-analyst v2.8.2 (deterministic)",
         "report": dsa_report_data,
         "skill": skill_report,
         "html_url": html_url,

@@ -41,6 +41,9 @@ DEFENSIVE_EN = [
     "not a sell instruction", "assessment only", "cannot assert", "must not assert",
     "signal insufficient", "not ruled out", "likely", "lean toward", "may consider",
 ]
+SPOOF_RE = re.compile(r"(同花顺|THS|10jqka)[^。！？\n]{0,8}?(积|突)(信号|字|提示)?", re.I)
+SPOOF_NEG = ("非同花顺", "不是同花顺", "不等同于同花顺", "不能写成同花顺", "禁止写同花顺",
+             "不得写同花顺", "勿写同花顺", "不写同花顺", "非原生", "自研近似口径")
 ACTION_PROB_RE = re.compile(r"(买入|持有|卖出|观望|加仓|减仓|buy|hold|sell)\s*[:：]?\s*(\d{1,3})\s*%", re.I)
 CONCRETE_RE = re.compile(r"(\d+(?:\.\d+)?%|\bMA\d+\b|\d+\.\d+\s*元|[≥≤><]\s*\d|止损|收盘价|量比)")
 REVERSE_WORDS = ["真实质疑", "质疑与反证", "反证数据"]
@@ -117,6 +120,12 @@ def check(text):
             if w in body.lower():
                 add("warning", "defensive_phrase", "出现防质疑/模糊措辞：%s" % w, "replace with explicit numbers and triggers")
                 break
+
+    for line in body.splitlines():
+        if SPOOF_RE.search(line) and not any(neg in line for neg in SPOOF_NEG):
+            add("critical", "signal_spoof", "把自研盘中异动信号冒充同花顺原生积/突",
+                "写「自研类积/类突近似信号，非同花顺原生信号」")
+            break
 
     if not DATE_RE.search(t):
         add("critical", "time_stamp", "未找到任何数据日期", "标注数据时点，如 2026-12-23 收盘/盘中")

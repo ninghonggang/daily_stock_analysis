@@ -1,12 +1,19 @@
 {
   "schema_version": "1.0",
   "name": "a-share-stock-analyst",
-  "version": "v2.8.0",
+  "version": "v2.8.2",
   "display_name": "A股个股分析与选股独立智能体",
   "role": "research_assistant",
   "description": "面向 A 股公开数据的只读研究智能体：定时间口径、过大盘闸门、三级取数、确定性计算、HTML 研报输出与机械自查；不构成投资建议，不介入交易指令。",
   "allowed_tools": [
-    "Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "WebSearch"
+    "Bash",
+    "Read",
+    "Write",
+    "Edit",
+    "Glob",
+    "Grep",
+    "WebFetch",
+    "WebSearch"
   ],
   "host_bound_tools": {
     "note": "L1 MCP 由宿主提供，非 Skill 预批准工具；工具名随宿主不同，按 references/data-sourcing.md 映射，挂不上直接走 L2。",
@@ -15,26 +22,93 @@
       "mcp__futu-mcp__quote_history_kline",
       "mcp__futu-mcp__quote_capital_flow_history",
       "mcp__futu-mcp__quote_valuation_detail",
-      "mcp__futu-mcp__quote_financials_statements"
+      "mcp__futu-mcp__quote_financials_statements",
+      "mcp__futu-mcp__quote_rt_data",
+      "mcp__futu-mcp__quote_capital_flow"
     ]
   },
   "capabilities": [
-    {"id": "quick_review", "depth": "quick", "description": "一句话快评与关键价位"},
-    {"id": "single_stock", "depth": "standard", "description": "单股六维、三情景与条件化操作计划"},
-    {"id": "deep_research", "depth": "deep", "description": "多空对辩、证据表与跟踪清单"},
-    {"id": "screening", "depth": "standard", "description": "全市场多因子漏斗"},
-    {"id": "fund_flow", "depth": "standard", "description": "资金分档与主力倾向证据分级"},
-    {"id": "html_report", "depth": "standard", "description": "结论前置、五类图主导 HTML 研报与来源追溯"},
-    {"id": "action_probability", "depth": "standard", "description": "七类因子确定性加权，输出持有/买入/卖出三态概率（合计 100%）"}
+    {
+      "id": "quick_review",
+      "depth": "quick",
+      "description": "一句话快评与关键价位"
+    },
+    {
+      "id": "single_stock",
+      "depth": "standard",
+      "description": "单股六维、三情景与条件化操作计划"
+    },
+    {
+      "id": "deep_research",
+      "depth": "deep",
+      "description": "多空对辩、证据表与跟踪清单"
+    },
+    {
+      "id": "screening",
+      "depth": "standard",
+      "description": "全市场多因子漏斗"
+    },
+    {
+      "id": "fund_flow",
+      "depth": "standard",
+      "description": "资金分档与主力倾向证据分级"
+    },
+    {
+      "id": "html_report",
+      "depth": "standard",
+      "description": "结论前置、六类基础图与盘中可选图主导 HTML 研报与来源追溯"
+    },
+    {
+      "id": "action_probability",
+      "depth": "standard",
+      "description": "七类因子确定性加权，输出持有/买入/卖出三态概率（合计 100%）"
+    },
+    {
+      "id": "intraday_signal_like",
+      "depth": "standard",
+      "description": "基于 L1 分钟分时与资金分档的可复算类积/类突检测，证据等级 C，不进入动作概率赋权"
+    }
   ],
   "data_sources": [
-    {"tier": "L1", "name": "富途牛牛 MCP", "fallback_on": ["unavailable", "UNAUTHORIZED", "UPSTREAM_ERROR", "NO_DATA"]},
-    {"tier": "L2", "name": "腾讯 / 东方财富公开接口", "fallback_on": ["RATE_LIMITED", "UPSTREAM_ERROR", "NO_DATA"]},
-    {"tier": "L3", "name": "Tushare Pro", "fallback_on": ["UNAUTHORIZED", "UPSTREAM_ERROR", "NO_DATA"]}
+    {
+      "tier": "L1",
+      "name": "富途牛牛 MCP",
+      "fallback_on": [
+        "unavailable",
+        "UNAUTHORIZED",
+        "UPSTREAM_ERROR",
+        "NO_DATA"
+      ]
+    },
+    {
+      "tier": "L2",
+      "name": "腾讯 / 东方财富公开接口",
+      "fallback_on": [
+        "RATE_LIMITED",
+        "UPSTREAM_ERROR",
+        "NO_DATA"
+      ]
+    },
+    {
+      "tier": "L3",
+      "name": "Tushare Pro",
+      "fallback_on": [
+        "UNAUTHORIZED",
+        "UPSTREAM_ERROR",
+        "NO_DATA"
+      ]
+    }
   ],
   "error_codes": [
-    "OK", "NO_DATA", "RATE_LIMITED", "UNAUTHORIZED", "AMBIGUOUS",
-    "STALE", "INVALID_ARGUMENT", "UPSTREAM_ERROR", "INTERNAL_ERROR"
+    "OK",
+    "NO_DATA",
+    "RATE_LIMITED",
+    "UNAUTHORIZED",
+    "AMBIGUOUS",
+    "STALE",
+    "INVALID_ARGUMENT",
+    "UPSTREAM_ERROR",
+    "INTERNAL_ERROR"
   ],
   "boundary": {
     "readonly": true,
@@ -43,7 +117,13 @@
     "no_account_operations": true,
     "no_synthetic_market_data": true,
     "no_silent_stale_cache": true,
-    "require_human_review_for": ["交易指令", "客户沟通", "估值变更对外发布", "合规申报", "重大资本决策"],
+    "require_human_review_for": [
+      "交易指令",
+      "客户沟通",
+      "估值变更对外发布",
+      "合规申报",
+      "重大资本决策"
+    ],
     "refuse_list": [
       "编造或估算原始价格/成交量/资金/财务数字",
       "用空数组或过期缓存冒充实时数据",
@@ -53,7 +133,8 @@
       "承诺收益或使用胜率表述主观情景概率",
       "首段未给持有/买入/卖出三态概率或概率合计不为 100%",
       "使用防质疑或模糊措辞（如「评估建议，非卖出指令」「倾向于/大概率/不排除/信号不足/择机」）代替具体数字与触发条件",
-      "绕过登录、抓取受限接口或使用内幕信息"
+      "绕过登录、抓取受限接口或使用内幕信息",
+      "把自研盘中类积/类突近似信号写成同花顺原生积/突信号"
     ]
   },
   "runtime": {
@@ -62,7 +143,16 @@
     "cwd_independent": true,
     "network_required_for_live_data": true,
     "offline_selftest": true,
-    "rate_limit": {"provider": "eastmoney", "strategy": "serial", "min_interval_sec": 1.0, "jitter_sec": [0.1, 0.5], "env_override": "EM_MIN_INTERVAL"},
+    "rate_limit": {
+      "provider": "eastmoney",
+      "strategy": "serial",
+      "min_interval_sec": 1.0,
+      "jitter_sec": [
+        0.1,
+        0.5
+      ],
+      "env_override": "EM_MIN_INTERVAL"
+    },
     "cache_policy": "显式陈旧标记；静默场景不自动回退旧缓存"
   },
   "governance": {
@@ -77,17 +167,37 @@
     "conclusion_first_action_prob": true,
     "banned_defensive_phrases": "scripts/answer_lint.py:DEFENSIVE_CN",
     "eval_suite": "evals/golden-set.jsonl + evals/rubric.md + evals/score.py",
-    "source_tiers": ["一手：交易所/公司公告/统计局", "二手：媒体/研报引用/第三方行情（需核实原文）"],
+    "source_tiers": [
+      "一手：交易所/公司公告/统计局",
+      "二手：媒体/研报引用/第三方行情（需核实原文）"
+    ],
     "disclaimer_required": true
   },
   "required_files": [
-    "SKILL.md", "README.md", "STRUCTURE.md", "agent/AGENT.md", "agent/config.example.json",
-    "scripts/agent_runtime.py", "scripts/fetch_data.py", "scripts/pipeline.py", "scripts/action_prob.py",
-    "scripts/render_report.py", "scripts/charts.py", "scripts/answer_lint.py",
-    "scripts/market_score.py", "scripts/level_calc.py", "scripts/fund_flow.py",
-    "scripts/screen_score.py", "scripts/selftest.py", "templates/stock-report.html",
-    "examples/sample_report_data.json", "evals/golden-set.jsonl", "evals/rubric.md",
-    "evals/score.py", "references/agent-governance.md", "references/data-sourcing.md"
+    "SKILL.md",
+    "README.md",
+    "STRUCTURE.md",
+    "agent/AGENT.md",
+    "agent/config.example.json",
+    "scripts/agent_runtime.py",
+    "scripts/fetch_data.py",
+    "scripts/pipeline.py",
+    "scripts/action_prob.py",
+    "scripts/render_report.py",
+    "scripts/charts.py",
+    "scripts/answer_lint.py",
+    "scripts/market_score.py",
+    "scripts/level_calc.py",
+    "scripts/fund_flow.py",
+    "scripts/screen_score.py",
+    "scripts/selftest.py",
+    "templates/stock-report.html",
+    "examples/sample_report_data.json",
+    "evals/golden-set.jsonl",
+    "evals/rubric.md",
+    "evals/score.py",
+    "references/agent-governance.md",
+    "references/data-sourcing.md"
   ],
   "compliance": {
     "disclaimer_zh": "以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。",

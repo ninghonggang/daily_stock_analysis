@@ -5,7 +5,7 @@ allowed-tools: Bash Read Write Edit Glob Grep WebFetch WebSearch
 agent_created: true
 ---
 
-# A股个股分析与选股（v2.8.0）
+# A股个股分析与选股（v2.8.2）
 
 ## 定位
 
@@ -38,6 +38,8 @@ agent_created: true
 14. **动作与依据一致**：动作限定为买入/加仓/持有/减仓/卖出/观望六态，须可追溯到大盘闸门、健康度、证据等级与赔率；读数偏积极却给观望、读数偏消极却给买入、或缺少止损/价格关系时，必须写一行 `**护栏理由**`；无理由的中性动作不允许（见 `references/decision-discipline.md` 第二节）。
 15. **模板优先展示（结论前置、图主导）**：分析完成后默认把结构化结论填入 `examples/sample_report_data.json` 同构的 JSON，运行 `scripts/render_report.py` 生成 `templates/stock-report.html` 可视化研报并用文件预览呈现；研报首屏先给动作、三态概率与结论依据，再以五类内联 SVG 分析图为主（① 动作概率与量化依据、② K 线+价位带+成交量、③ 三情景概率+赔率尺、④ 主力资金净额柱、⑤ 六维强弱评分条），每图仅配一句极简读数，正文只保留操作分支、真实质疑与来源免责。仅当用户明确要文字、或宿主无法落地/预览 HTML 文件时，退回 `references/output-templates.md` 的 Markdown 结构。模板内容同样受全部硬规则与 `answer_lint.py` 约束，视觉规范见 `references/report-design.md`。
 16. **结论前置、动作量化、只回应真实质疑**：首段第一句必须是「持有 X%｜买入 Y%｜卖出 Z%」（合计 100%，由 `scripts/action_prob.py` 按大盘分、均线、量能、资金、赔率、位置、数据时点七类因子加权算出，大盘否决时买入=0），紧跟具体价位、止损与触发条件。禁用「评估建议，非卖出指令」「倾向于/大概率/不排除」「信号不足」「择机/视情况」等防质疑与模糊措辞，一律换成数字与条件；`反向声音` 改为 `真实质疑`，只列有具体数据支撑的反证（如单季净利同比、净流出金额、前高回撤），无数据则省略该段。固定免责声明仍按硬规则第 11 条原样附于末尾。
+
+17. **盘中异动信号边界**：同花顺「积/突」是 Level-2 付费客户端自研指标，阈值未公开、无合法公开接口，禁止把自研近似结果写成「同花顺积/突」。`scripts/intraday_signal.py` 仅用 L1 分钟分时与分钟资金分档做可复算的类积/类突检测，输出证据等级 C、盘中未收盘标记与 `affects_action_probs=false`，只作盘中复核提示，不进入 `action_prob.py` 赋权。
 
 ## 场景路由
 
@@ -124,8 +126,9 @@ python3 scripts/pipeline.py futu --code SH.601857 \
 | 资金分档与主力倾向 | `python3 scripts/fund_flow.py --csv flow.csv [--unit yi\|wan\|yuan] [--min-streak 3] [--intraday]` 或 `--json-file fflow.json` |
 | 选股打分 | `python3 scripts/screen_score.py --csv candidates.csv [--min-amount 1 --max-pe 60 --min-roe 0 --no-loss --top 10]` |
 | 动作概率量化 | `python3 scripts/action_prob.py --report report_data.json --write`（输出 buy/hold/sell 与因子明细，合计 100%） |
+| 盘中类积/类突异动 | `python3 scripts/intraday_signal.py --rt rt.json --flow flow.json --code SZ.002065 [--out signal.json]`（富途分钟分时+分钟资金分档，证据等级 C，不改动作概率） |
 | 回复守门 | `python3 scripts/answer_lint.py --file answer.md [--depth quick]` |
-| HTML 研报渲染 | `python3 scripts/render_report.py --data report_data.json --out report.html [--json]`（五类分析图由 `scripts/charts.py` 生成） |
+| HTML 研报渲染 | `python3 scripts/render_report.py --data report_data.json --out report.html [--json]`（基础六类分析图 + 盘中可选两类图由 `scripts/charts.py` 生成） |
 | 自测 | `python3 scripts/selftest.py` |
 
 无法拿到 CSV 时按 `references/technical-levels.md` 公式手算：衍生指标标"估算"，原始数据不得估算。资金流 CSV/JSON 表头与判据见 `references/fund-flow.md`。
@@ -138,9 +141,9 @@ python3 scripts/pipeline.py futu --code SH.601857 \
 
 ### 第 5 步：输出与机械自查（默认 HTML 模板）
 
-1. **默认路径**：按 `examples/sample_report_data.json` 的字段结构整理本次结论 JSON，运行 `python3 scripts/render_report.py --data report_data.json --out report.html`；渲染器强制校验免责声明原文、概率合计 100%、数据时点、来源、盘中标记与 A 股红涨绿跌色，并由 `scripts/charts.py` 生成五类内联 SVG 分析图（动作概率与量化依据、K 线+价位带、三情景概率+赔率尺、主力资金净额、六维评分条；缺失数据降级占位不编造）。把 `report.html` 作为文件预览交付，对话正文只给 2–3 句要点摘要，不重复长篇文字（设计规范见 `references/report-design.md`）。
+1. **默认路径**：按 `examples/sample_report_data.json` 的字段结构整理本次结论 JSON，运行 `python3 scripts/render_report.py --data report_data.json --out report.html`；渲染器强制校验免责声明原文、概率合计 100%、数据时点、来源、盘中标记与 A 股红涨绿跌色，并由 `scripts/charts.py` 生成基础六类内联 SVG 分析图（动作概率与量化依据、近 60 日 K 线+全周期缩略+错位价位标签、关键价位地图、三情景概率+赔率尺、主力资金净额、六维评分条）；有分钟分时/分钟资金时追加分时异动标注图与分钟主力资金图（共 8 类；缺失数据降级占位不编造）。把 `report.html` 作为文件预览交付，对话正文只给 2–3 句要点摘要，不重复长篇文字（设计规范见 `references/report-design.md`）。
 2. **文字降级路径**：用户明确要文字、或宿主不能落地/预览 HTML 时，按 `references/output-templates.md` 九段式输出（范例：`examples/standard-answer.md`）。
-3. **机械自查**：把回答文本存为 Markdown 运行 `python3 scripts/answer_lint.py --file answer.md`；critical 必须修到通过，warning 逐条确认。Lint 共 20 项：免责声明原文、结论前置三态概率、动作概率合计 100%、防质疑与模糊措辞禁用、数据时点、盘中标记、三情景概率合计 100%、主观估计标注、已持有/空仓分支、止损、违规承诺词、胜率样本量、来源编号、价位依据、具体量化依据、篇幅过短、资金事实断言、阶段即时动作越界、数据降级仍标高置信、命中率无样本量。中文回答按中文关键词校验，英文回答按英文关键词校验（见 `scripts/answer_lint.py` 常量）。
+3. **机械自查**：把回答文本存为 Markdown 运行 `python3 scripts/answer_lint.py --file answer.md`；critical 必须修到通过，warning 逐条确认。Lint 共 21 项：免责声明原文、结论前置三态概率、动作概率合计 100%、防质疑与模糊措辞禁用、数据时点、盘中标记、三情景概率合计 100%、主观估计标注、已持有/空仓分支、止损、违规承诺词、胜率样本量、来源编号、价位依据、具体量化依据、篇幅过短、资金事实断言、阶段即时动作越界、数据降级仍标高置信、命中率无样本量、禁止冒充同花顺原生积/突。中文回答按中文关键词校验，英文回答按英文关键词校验（见 `scripts/answer_lint.py` 常量）。
 
 ## 宿主适配（跨 AI 使用）
 
@@ -174,14 +177,15 @@ python3 scripts/pipeline.py futu --code SH.601857 \
 - [ ] 仅列有数字支撑的真实质疑，无数据时不硬凑；引用历史命中率时附样本量、周期与 MAE，样本 <30 不解读；
 - [ ] 选股 ≤10 只，每只带代码、入选理由、触发买点、止损、失效条件；
 - [ ] 免责声明完整位于末尾；
-- [ ] `answer_lint.py` 无 critical 且无防质疑/模糊措辞 warning（或已人工核对 20 项）；
+- [ ] 盘中异动若提及，已写明「自研类积/类突近似信号，非同花顺原生信号」、证据等级 C 且未改变三态概率；
+- [ ] `answer_lint.py` 无 critical 且无防质疑/模糊措辞 warning（或已人工核对 21 项）；
 - [ ] 默认已用 `render_report.py` 生成 HTML 研报并预览；五类分析图（动作概率与量化依据 / K 线+价位带 / 三情景概率+赔率 / 主力资金净额 / 六维评分条）图内标签无重叠、无裁切；模板内数字与正文/脚本一致，A 股红涨绿跌，桌面与 390px 移动端无页面级溢出。
 - [ ] 独立智能体模式：`preflight`、`check-manifest`、`verify-report` 全过；RunCard 含研究目标、证据账本、决策与自检；任务级 `evals/score.py` 无一票否决项。
 
 ## 能力边界
 
 - 能做的：公开数据的结构化分析、条件化情景推演、多因子初筛、关键价位测算、资金分档与大资金进出测算（主力倾向证据分级）、风险清单、输出合规自查。
-- 不能做的：预测确定涨跌、保证收益、替代持牌投顾、获取内幕、实时 Level-2/盘口高频判断、还原真实账户或确认"某主力"操作意图、完整策略回测与实盘下单。
+- 不能做的：预测确定涨跌、保证收益、替代持牌投顾、获取内幕、实时 Level-2/盘口高频判断、同花顺付费积/突原生信号、还原真实账户或确认"某主力"操作意图、完整策略回测与实盘下单。
 - 数据边界：免费源常延迟或缺少 Level-2；财务以最近一期报告为准；主力资金是按单笔金额分类的估算口径，平台间可差 30%+，大单可拆单、对倒可双边制造大单，单日不可定性；历史日期复盘时，实时类字段（估值、一致预期、解禁、新闻）可能只有当前值，存在前视失真。
 - 方法边界：大盘状态分与选股因子权重是主观经验值，未经回测；本技能不产生也不验证历史命中率，引用任何命中率统计均须按 `decision-discipline.md` 第四节的样本门槛与观察性边界处理。
 - 不适用：停牌、ST/*ST、重组不确定、退市风险、上市不足 60 日的次新股，直接标注"不适用本框架/建议回避"。
@@ -197,7 +201,8 @@ references/  single-stock.md screening.md technical-levels.md trade-plan.md
              decision-discipline.md report-design.md benchmark-review.md
              agent-governance.md
 scripts/     market_score.py level_calc.py screen_score.py fund_flow.py
-             fetch_data.py pipeline.py action_prob.py agent_runtime.py
+             fetch_data.py pipeline.py action_prob.py intraday_signal.py
+             agent_runtime.py
              answer_lint.py render_report.py charts.py selftest.py
 evals/       golden-set.jsonl rubric.md score.py
 templates/   stock-report.html

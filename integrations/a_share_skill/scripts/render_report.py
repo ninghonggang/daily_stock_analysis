@@ -150,6 +150,39 @@ def _auto_captions(data):
     return {"candle": c_candle, "scenarios": c_scen, "fund": c_fund, "scores": c_scores}
 
 
+def _extra_figures(data):
+    """Optional value-added figures: price ladder + intraday timeline + minute capital flow."""
+    figs = []
+    sig = data.get("intraday_signal") or {}
+    levels = data.get("levels") or []
+    trade = data.get("trade") or {}
+    if levels or trade.get("stop") or trade.get("target"):
+        figs.append('<figure>\n  <h2>关键价位地图</h2>\n  %s\n  <figcaption>%s</figcaption>\n</figure>'
+                    % (charts.chart_price_ladder(levels, data.get("price"), trade),
+                       ESCAPE("按价格从高到低排列，标注距现价百分比与形成依据；红为压力/目标，绿为支撑/止损。")))
+    tl = data.get("intraday_timeline") or []
+    if tl:
+        figs.append('<figure>\n  <h2>分时走势与盘中异动标注</h2>\n  %s\n  <figcaption>%s</figcaption>\n</figure>'
+                    % (charts.chart_intraday_timeline(tl, sig, data.get("prev_close")),
+                       ESCAPE(_intraday_caption(data, sig))))
+    fl = data.get("intraday_flow") or []
+    if fl:
+        figs.append('<figure>\n  <h2>分钟主力资金净额</h2>\n  %s\n  <figcaption>%s</figcaption>\n</figure>'
+                    % (charts.chart_intraday_flow(fl, sig),
+                       ESCAPE("蓝线为分钟累计主力净额（亿元），浅色柱为分钟净增量；自研近似信号时点以虚线标出，证据等级 C，不改动作概率。")))
+    return "\n\n".join(figs)
+
+
+def _intraday_caption(data, sig):
+    parts = []
+    for key, lab in (("ji_like", "类积"), ("tu_like", "类突")):
+        s = sig.get(key) or {}
+        if s.get("triggered"):
+            parts.append("%s %s" % (lab, s.get("latest", {}).get("time", "")))
+    tail = "；".join(parts) if parts else "未触发类积/类突"
+    return "盘中未收盘：%s。均为自研近似口径，非同花顺原生信号，证据等级 C，不计入动作概率赋权。" % tail
+
+
 def build_context(data):
     pd = data.get("phase_decision") or {}
     branches = data.get("branches") or {}
@@ -185,6 +218,7 @@ def build_context(data):
         "CONCLUSION_BASIS": basis_block,
         "CHART_ACTION": charts.chart_action_probs(ap_data),
         "CHART_CANDLE": charts.chart_candlestick(data.get("bars") or [], data.get("levels") or [], data.get("price")),
+        "EXTRA_FIGURES": _extra_figures(data),
         "CHART_SCENARIOS": charts.chart_scenarios(data.get("scenarios") or [], data.get("price"), data.get("trade") or {}),
         "CHART_FUND": charts.chart_fund_flow(data.get("fund_flow") or [], data.get("fund_summary") or {}),
         "CHART_SCORES": charts.chart_scores(data.get("scores") or []),
