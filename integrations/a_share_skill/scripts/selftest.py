@@ -611,6 +611,27 @@ def main():
           and _parsed["rows"][-1]["hhmm"] != _parsed["rows"][29]["hhmm"]
           and _parsed["rows"][-1]["price"] > 6.30, _err or str(len(_parsed["rows"])))
 
+    # 72. intraday_signal + render_report: post-close label must say 收盘, not 盘中未收盘
+    _close_ts = _t0 + 60000 * 330  # 15:00
+    _rt_close = {"ret_code": 0, "data": {"section_list": [
+        {"code": "SZ.002065", "sc_name": "东华软件", "last_close": 6.03,
+         "point_list": _am + [{"time": _close_ts, "cur_price": 6.45, "open": 6.45,
+                               "high": 6.45, "low": 6.45, "volume": 1000, "turnover": 6450}]}]}}
+    _flow_close = {"ret_code": 0, "data": {"flow_list": [
+        {"capital_flow_item_time": _t0 + 60000 * i, "big_in_flow": 0, "super_in_flow": 0,
+         "mid_in_flow": 0, "sml_in_flow": 0, "in_flow": 0} for i in range(31)]}}
+    _res72 = _is.compute(_rt_close, _flow_close, "SZ.002065")
+    _d72 = _res72.data or {}
+    check("intraday_signal: post-close labeled 收盘",
+          _res72.ok and "收盘" in _d72.get("as_of", "")
+          and "盘中（未收盘）" not in _d72.get("as_of", "")
+          and _d72.get("intraday") is False and "已收盘" in _d72.get("method_note", ""),
+          str(_d72.get("as_of")))
+    import render_report as _rr
+    _cap72 = _rr._intraday_caption({}, _d72)
+    check("report: post-close intraday caption omits 盘中未收盘",
+          _cap72.startswith("收盘：") and "盘中未收盘" not in _cap72, _cap72)
+
     failed = [r for r in results if not r[1]]
     print("\nselftest: %d/%d passed" % (len(results) - len(failed), len(results)))
     sys.exit(1 if failed else 0)

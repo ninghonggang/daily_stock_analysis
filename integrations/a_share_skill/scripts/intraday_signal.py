@@ -40,7 +40,7 @@ PARAMS = {
 METHOD_NOTE = (
     "自研近似口径，非同花顺原生积/突信号；"
     "富途资金字段为累计净额（可双向变动），分钟增量由一阶差分得到；"
-    "盘中未收盘，证据等级 C，不计入动作概率赋权。"
+    "证据等级 C，不计入动作概率赋权。"
 )
 
 
@@ -274,11 +274,13 @@ def compute(rt_obj, flow_obj, code):
     if tu["triggered"]:
         signals.append({"kind": "tu_like", **tu["latest"]})
     last = rows[-1]
+    closed = last["hhmm"] >= "15:00"
+    phase_label = "收盘" if closed else "盘中（未收盘）"
     data = {
         "code": code,
         "name": rt["name"],
-        "as_of": "%s %s 盘中（未收盘）" % (datetime.datetime.now(tz=TZ).strftime("%Y-%m-%d"), last["hhmm"]),
-        "intraday": True,
+        "as_of": "%s %s %s" % (datetime.datetime.now(tz=TZ).strftime("%Y-%m-%d"), last["hhmm"], phase_label),
+        "intraday": not closed,
         "params": PARAMS,
         "candle_count": len(rows),
         "flow_count": len(flow_rows),
@@ -290,7 +292,7 @@ def compute(rt_obj, flow_obj, code):
         "signals": signals,
         "evidence_level": "C",
         "affects_action_probs": False,
-        "method_note": METHOD_NOTE,
+        "method_note": METHOD_NOTE.replace("证据等级 C", ("已收盘，证据等级 C" if closed else "盘中未收盘，证据等级 C")),
         "data_limits": [],
     }
     return ToolResult(

@@ -180,7 +180,8 @@ def _intraday_caption(data, sig):
         if s.get("triggered"):
             parts.append("%s %s" % (lab, s.get("latest", {}).get("time", "")))
     tail = "；".join(parts) if parts else "未触发类积/类突"
-    return "盘中未收盘：%s。均为自研近似口径，非同花顺原生信号，证据等级 C，不计入动作概率赋权。" % tail
+    prefix = "收盘：" if not sig.get("intraday", True) else "盘中未收盘："
+    return "%s%s。均为自研近似口径，非同花顺原生信号，证据等级 C，不计入动作概率赋权。" % (prefix, tail)
 
 
 def build_context(data):

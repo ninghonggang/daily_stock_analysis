@@ -5,7 +5,7 @@ allowed-tools: Bash Read Write Edit Glob Grep WebFetch WebSearch
 agent_created: true
 ---
 
-# A股个股分析与选股（v2.8.3）
+# A股个股分析与选股（v2.8.4）
 
 ## 定位
 
